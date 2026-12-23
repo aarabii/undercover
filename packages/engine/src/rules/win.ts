@@ -1,4 +1,4 @@
-import type { Room, Winner, WinReason, Role, GameOverSummary } from "@game/types";
+import type { Room, Player, Winner, WinReason, Role, GameOverSummary } from "@game/types";
 import type { Action, EngineContext, ReduceResult } from "../types";
 
 export type WinCheckResult =
@@ -67,6 +67,11 @@ export function createGameOverSummary(
   };
 }
 
+/** Everyone with a claim to a seat in the next game: not those who walked out or were removed. */
+export function stillSeated(players: Player[]): Player[] {
+  return players.filter((p) => p.eliminated?.reason !== "LEFT" && p.eliminated?.reason !== "KICKED");
+}
+
 export function abortGameToLobby(room: Room): Room {
   return {
     ...room,
@@ -75,7 +80,7 @@ export function abortGameToLobby(room: Room): Room {
     endsAt: null,
     paused: null,
     game: undefined,
-    players: room.players.map((p) => {
+    players: stillSeated(room.players).map((p) => {
       // Pending players remain pending
       if (p.status === "pending") {
         return {

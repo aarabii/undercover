@@ -207,7 +207,6 @@ export const AGENT_CODENAMES: readonly string[] = [
   "FrostbiteFox",
   "SolarSentinel",
   "QuantumQuake",
-  "InfernoInquisitor",
   "StormChaser",
   "GlacierFang",
   "EmberFalcon",
@@ -218,7 +217,6 @@ export const AGENT_CODENAMES: readonly string[] = [
   "WildfireVex",
   "TerraNova",
   "OrionFalcon",
-  "AvalancheAssassin",
   "GalacticDrifter",
   "StarforgeX",
   "HyperNexus",
@@ -234,12 +232,7 @@ export const AGENT_CODENAMES: readonly string[] = [
   "KingOfShadows",
 ] as const;
 
-/**
- * Returns a random nickname from the game names list, guaranteed to fit within 16 chars.
- */
+/** A random name to start with. They all fit the 16 characters a name may have. */
 export function getRandomNickname(): string {
-  const eligible = AGENT_CODENAMES.filter((name) => name.length <= 16);
-  if (eligible.length === 0) return "Agent";
-  const index = Math.floor(Math.random() * eligible.length);
-  return eligible[index];
+  return AGENT_CODENAMES[Math.floor(Math.random() * AGENT_CODENAMES.length)];
 }

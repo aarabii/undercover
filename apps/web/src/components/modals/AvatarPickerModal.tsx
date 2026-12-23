@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { AvatarConfig } from "@game/types";
-import { ALLOWED_AVATAR_STYLES, getAvatarDataUri, generateRandomSeed } from "@/lib/avatar";
+import { ALLOWED_AVATAR_STYLES, generateRandomSeed } from "@/lib/avatar";
+import { useAvatarDataUri } from "@/components/common/useAvatarDataUri";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Dices, Check } from "lucide-react";
 
 interface AvatarPickerModalProps {
@@ -28,7 +30,18 @@ export default function AvatarPickerModal({
   const [style, setStyle] = useState(currentAvatar.style || "lorelei");
   const [seed, setSeed] = useState(currentAvatar.seed || "agent");
 
-  const previewUri = getAvatarDataUri({ style, seed, options: currentAvatar.options });
+  const preview = useMemo(
+    () => ({ style, seed, options: currentAvatar.options }),
+    [style, seed, currentAvatar.options]
+  );
+  const previewUri = useAvatarDataUri(preview);
+
+  // The modal stays mounted while closed, so start each opening from what is saved
+  useEffect(() => {
+    if (!open) return;
+    setStyle(currentAvatar.style || "lorelei");
+    setSeed(currentAvatar.seed || "agent");
+  }, [open]);
 
   const handleRandomize = () => {
     setSeed(generateRandomSeed());
@@ -45,7 +58,7 @@ export default function AvatarPickerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md bg-paper border-[3px] border-black shadow-[6px_6px_0px_#000] p-6">
+      <DialogContent className="max-w-md">
         <DialogHeader className="border-b-2 border-black pb-3">
           <DialogTitle className="font-heading font-black text-xl text-ink">
             Pick Your Disguise
@@ -70,48 +83,34 @@ export default function AvatarPickerModal({
             <button
               type="button"
               onClick={handleRandomize}
-              className="absolute -bottom-2 -right-2 p-2 rounded-full border-2 border-black bg-amber-base hover:bg-amber-tint active:translate-x-0.5 active:translate-y-0.5 shadow-[2px_2px_0px_#000] cursor-pointer transition-all text-ink"
+              className="absolute -bottom-2 -right-2 flex size-11 items-center justify-center rounded-full border-2 border-black bg-amber-base hover:bg-amber-tint active:translate-x-0.5 active:translate-y-0.5 shadow-[2px_2px_0px_#000] cursor-pointer transition-all text-ink focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
               title="Reroll disguise"
               aria-label="Reroll disguise"
             >
-              <Dices className="size-5 text-ink" />
+              <Dices aria-hidden="true" className="size-5 text-ink" />
             </button>
           </div>
 
-          {/* Style Selector Tabs */}
           <div className="w-full space-y-2">
-            <span className="block text-xs font-black uppercase tracking-wider text-ink font-mono">
+            <span aria-hidden="true" className="block text-xs font-black uppercase tracking-wider text-ink font-mono">
               Disguise Style
             </span>
-            <div className="grid grid-cols-3 gap-2">
-              {ALLOWED_AVATAR_STYLES.map((s) => {
-                const isSelected = style === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setStyle(s.id)}
-                    className={`py-2 px-3 text-xs font-black uppercase tracking-wider rounded-base border-2 border-black transition-all cursor-pointer ${
-                      isSelected
-                        ? "bg-amber-base text-ink shadow-[3px_3px_0px_#000] translate-x-[-1px] translate-y-[-1px]"
-                        : "bg-paper text-ink hover:bg-canvas-fade shadow-[2px_2px_0px_#000]"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              label="Disguise style"
+              value={style}
+              onChange={setStyle}
+              options={ALLOWED_AVATAR_STYLES.map((s) => ({ value: s.id, label: s.label }))}
+            />
           </div>
         </div>
 
         <DialogFooter className="pt-2">
           <Button
             type="button"
-            variant="default"
+            variant="primary"
             size="lg"
             onClick={handleSave}
-            className="w-full font-black bg-amber-base hover:bg-amber-tint text-ink border-[3px] border-black shadow-brutal active:translate-x-[2px] active:translate-y-[2px] active:shadow-none cursor-pointer"
+            className="w-full"
           >
             <Check className="mr-2 size-5" /> Lock In Look
           </Button>

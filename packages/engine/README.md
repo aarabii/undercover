@@ -27,9 +27,9 @@ export interface EngineContext {
 
 export interface WordBank {
   getWordPair(
-    category: string,
+    categories: readonly string[], // empty means any
     difficulty: Difficulty,
-    usedPairIds: string[],
+    usedPairIds: readonly string[], // oldest first
     rng?: () => number
   ): WordPair | null;
 }
@@ -64,7 +64,7 @@ Projects a secure, player-specific snapshot (`RoomView`) guaranteed never to lea
 - Other players' cast votes during active voting (only voter counts are shown until tally).
 
 #### 4. `nextAlarm(state: Room): number | null`
-Calculates the next earliest timestamp requiring a timer wake-up (phase timers or host migration grace alarms).
+Calculates the next earliest timestamp requiring a timer wake-up (phase timers or host migration grace alarms). A host migration deadline exists only while an admitted player is online to take over, so ticking at the returned time always moves the next one later, or clears it.
 
 ---
 

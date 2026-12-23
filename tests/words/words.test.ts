@@ -1,121 +1,86 @@
 import { describe, expect, test } from "bun:test";
-import {
-  WORD_PAIRS,
-  EASY_PAIRS,
-  MEDIUM_PAIRS,
-  HARD_PAIRS,
-  EXPERT_PAIRS,
-  PARTY_PAIRS,
-  FAN_FAV_PAIRS,
-  getWordPairsForDifficulty,
-  getWordPair,
-  CATEGORIES,
-} from "@game/words";
+import { CATEGORIES, LEVELS, WORDS, WORD_PAIRS, getWordPair, pairsFor } from "@game/words";
 
-describe("Word Bank Data Integrity", () => {
-  test("loads all 6 word difficulty tiers with expected counts", () => {
-    expect(EASY_PAIRS.length).toBe(150);
-    expect(MEDIUM_PAIRS.length).toBe(150);
-    expect(HARD_PAIRS.length).toBe(150);
-    expect(EXPERT_PAIRS.length).toBe(150);
-    expect(PARTY_PAIRS.length).toBe(150);
-    expect(FAN_FAV_PAIRS.length).toBe(80);
-    expect(WORD_PAIRS.length).toBe(830);
+/** The same word however it is written: "The Office" and "office", "Beyonce" and "Beyoncé". */
+const plain = (word: string) =>
+  word
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/^the /, "")
+    .trim();
+
+describe("Word bank", () => {
+  test("uses every word once, in one pair of one category", () => {
+    const places = new Map<string, string[]>();
+    for (const { category, difficulty, a, b } of WORD_PAIRS) {
+      for (const word of [a, b]) {
+        places.set(plain(word), [...(places.get(plain(word)) ?? []), `${category}/${difficulty}: ${a} / ${b}`]);
+      }
+    }
+    expect([...places.values()].filter((found) => found.length > 1)).toEqual([]);
   });
 
-  test("all 830 word pairs have unique IDs", () => {
-    const ids = new Set(WORD_PAIRS.map((p) => p.id));
-    expect(ids.size).toBe(830);
+  test("has at least ten pairs for every category at every level", () => {
+    const thin = CATEGORIES.flatMap((category) =>
+      LEVELS.filter((level) => WORDS[category][level].length < 10).map((level) => `${category}/${level}`)
+    );
+    expect(thin).toEqual([]);
   });
 
-  test("all 15 categories are present in CATEGORIES", () => {
-    expect(CATEGORIES.length).toBe(15);
-    expect(CATEGORIES).toContain("Food");
-    expect(CATEGORIES).toContain("Animals");
-    expect(CATEGORIES).toContain("Sports");
-    expect(CATEGORIES).toContain("PopCulture");
-    expect(CATEGORIES).toContain("Funny");
-    expect(CATEGORIES).toContain("JobsAndRoles");
-    expect(CATEGORIES).toContain("TravelAndNature");
-    expect(CATEGORIES).toContain("Gaming");
-    expect(CATEGORIES).toContain("MoviesAndSeries");
-    expect(CATEGORIES).toContain("FamousPersons");
-  });
-
-  test("every pair belongs to a recognized category and has non-empty words", () => {
-    for (const pair of WORD_PAIRS) {
-      expect(CATEGORIES).toContain(pair.category as any);
-      expect(pair.a.trim().length).toBeGreaterThan(0);
-      expect(pair.b.trim().length).toBeGreaterThan(0);
-      expect(pair.a).not.toBe(pair.b);
+  test("has tidy words that fit on a card and in Mr. White's answer", () => {
+    for (const word of WORD_PAIRS.flatMap(({ a, b }) => [a, b])) {
+      expect(word).toBe(word.trim().replace(/\s+/g, " "));
+      expect(word.length).toBeGreaterThan(0);
+      expect(word.length).toBeLessThanOrEqual(32);
     }
   });
 
-  test("fan favorites belong to both medium and hard difficulties", () => {
-    for (const pair of FAN_FAV_PAIRS) {
-      expect(pair.difficulties).toEqual(["medium", "hard"]);
-    }
-  });
-
-  test("difficulty querying returns expected totals", () => {
-    const easy = getWordPairsForDifficulty("easy");
-    const medium = getWordPairsForDifficulty("medium");
-    const hard = getWordPairsForDifficulty("hard");
-    const expert = getWordPairsForDifficulty("expert");
-    const party = getWordPairsForDifficulty("party");
-    const mixed = getWordPairsForDifficulty("mixed");
-
-    expect(easy.length).toBe(150);
-    // Medium includes 150 medium + 80 fan_fav = 230
-    expect(medium.length).toBe(230);
-    // Hard includes 150 hard + 80 fan_fav = 230
-    expect(hard.length).toBe(230);
-    expect(expert.length).toBe(150);
-    expect(party.length).toBe(150);
-    // Mixed includes all 830 unique pairs
-    expect(mixed.length).toBe(830);
-
-    // Verify fan favorites are in both medium and hard query sets
-    const fanFavId = FAN_FAV_PAIRS[0].id;
-    expect(medium.some((p) => p.id === fanFavId)).toBe(true);
-    expect(hard.some((p) => p.id === fanFavId)).toBe(true);
-    expect(easy.some((p) => p.id === fanFavId)).toBe(false);
-    expect(expert.some((p) => p.id === fanFavId)).toBe(false);
-    expect(party.some((p) => p.id === fanFavId)).toBe(false);
+  test("has ids that are unique and give no word away", () => {
+    expect(new Set(WORD_PAIRS.map((p) => p.id)).size).toBe(WORD_PAIRS.length);
+    for (const { id } of WORD_PAIRS) expect(id).toMatch(/^[a-z]+-(easy|medium|hard|expert|party)-\d+$/);
   });
 });
 
-describe("Word Bank Selection", () => {
-  test("getWordPair selects a pair without accept property", () => {
-    const pair = getWordPair("Food", "easy");
-    expect(pair).toBeDefined();
-    expect(pair.accept).toBeUndefined();
-    expect(pair.a).toBeDefined();
-    expect(pair.b).toBeDefined();
+describe("Choosing a pair", () => {
+  const seeded = (seed: number) => () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+
+  test("draws from the chosen categories and level, and from everything without a choice", () => {
+    const chosen = pairsFor(["Food", "Gaming"], "hard");
+    expect(new Set(chosen.map((p) => `${p.category}/${p.difficulty}`))).toEqual(new Set(["Food/hard", "Gaming/hard"]));
+    expect(chosen).toHaveLength(WORDS.Food.hard.length + WORDS.Gaming.hard.length);
+    expect(pairsFor([], "mixed")).toHaveLength(WORD_PAIRS.length);
+    expect(pairsFor(["Animals"], "mixed")).toHaveLength(LEVELS.reduce((n, level) => n + WORDS.Animals[level].length, 0));
   });
 
-  test("getWordPair respects category and difficulty filters including new categories and difficulties", () => {
-    const pair = getWordPair("Animals", "easy");
-    expect(pair.category).toBe("Animals");
-    expect(pair.difficulty).toBe("easy");
+  test("gives every fitting pair once, then goes on without leaving the choice", () => {
+    const rng = seeded(7);
+    const fitting = pairsFor(["Food", "Animals"], "easy").map((p) => p.id);
+    let used: string[] = [];
+    const draw = () => {
+      const { id } = getWordPair(["Food", "Animals"], "easy", used, rng);
+      used = [...used.filter((other) => other !== id), id];
+      return id;
+    };
+    const first = Array.from({ length: fitting.length }, draw);
+    expect([...first].sort()).toEqual([...fitting].sort());
 
-    const gamingExpert = getWordPair("Gaming", "expert");
-    expect(gamingExpert.category).toBe("Gaming");
-    expect(gamingExpert.difficulty).toBe("expert");
-
-    const moviesParty = getWordPair("MoviesAndSeries", "party");
-    expect(moviesParty.category).toBe("MoviesAndSeries");
-    expect(moviesParty.difficulty).toBe("party");
-
-    const famousEasy = getWordPair("FamousPersons", "easy");
-    expect(famousEasy.category).toBe("FamousPersons");
-    expect(famousEasy.difficulty).toBe("easy");
+    for (let i = 0; i < 100; i++) {
+      const recent = used.slice(-Math.floor(fitting.length / 2));
+      const id = draw();
+      expect(fitting).toContain(id);
+      expect(recent).not.toContain(id);
+    }
   });
 
-  test("respects deterministic injected RNG for pair selection", () => {
-    const rng = () => 0.0;
-    const pair = getWordPair("Animals", "easy", [], rng);
-    const animalEasy = EASY_PAIRS.filter((p) => p.category === "Animals");
-    expect(pair.id).toBe(animalEasy[0].id);
+  test("still finds a pair when a chosen category no longer exists", () => {
+    expect(getWordPair(["Retired"], "party", [], () => 0.5).difficulty).toBe("party");
+  });
+
+  test("is decided by the injected random numbers alone", () => {
+    expect(getWordPair(["Animals"], "easy", [], () => 0)).toMatchObject({ a: WORDS.Animals.easy[0][0], b: WORDS.Animals.easy[0][1] });
   });
 });

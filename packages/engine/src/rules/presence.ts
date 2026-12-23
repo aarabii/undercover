@@ -48,6 +48,13 @@ export function selectNewHost(room: Room, excludePlayerId?: string): string {
   return room.hostId;
 }
 
+/** Whether an admitted player other than the host is connected to take over. */
+export function hasOnlineHeir(room: Room): boolean {
+  return room.players.some(
+    (p) => p.id !== room.hostId && p.presence === "online" && p.status !== "pending"
+  );
+}
+
 export function checkHostMigration(room: Room, now: number): Room {
   const host = room.players.find((p) => p.id === room.hostId);
   if (!host || host.presence !== "away" || typeof host.disconnectedAt !== "number") {
@@ -55,7 +62,9 @@ export function checkHostMigration(room: Room, now: number): Room {
   }
 
   const deadline = host.disconnectedAt + HOST_DISCONNECT_GRACE_SECONDS * 1000;
-  if (now >= deadline) {
+  // With no one online to take over, the role stays put. Handing it between absent
+  // players would leave a deadline that is already past.
+  if (now >= deadline && hasOnlineHeir(room)) {
     const newHostId = selectNewHost(room, host.id);
     if (newHostId && newHostId !== room.hostId) {
       return {
@@ -154,7 +163,8 @@ export function handleLeave(
     { type: "close", playerId: action.playerId, reason: "left" },
   ];
 
-  if (room.phase === "LOBBY" || room.phase === "GAME_OVER") {
+  // Someone still waiting for approval never played, so there is nothing to eliminate.
+  if (room.phase === "LOBBY" || room.phase === "GAME_OVER" || player.status === "pending") {
     const remainingPlayers = room.players.filter((p) => p.id !== action.playerId);
     let hostId = room.hostId;
     if (action.playerId === room.hostId) {
@@ -180,6 +190,8 @@ export function handleLeave(
     if (p.id !== action.playerId) return p;
     return {
       ...p,
+      // The seat is given up: coming back takes a new request, like any stranger's
+      tokenHash: "",
       status: "eliminated" as const,
       presence: "away" as const,
       disconnectedAt: ctx.now,

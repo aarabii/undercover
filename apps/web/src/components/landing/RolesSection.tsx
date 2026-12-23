@@ -36,7 +36,7 @@ export const RolesSection: React.FC = () => {
       {/* 1. Roles Grid */}
       <div>
         <div className="text-center max-w-xl mx-auto mb-8 space-y-2">
-          <Badge variant="primary" className="shadow-brutal-sm px-3 py-0.5 text-[11px] bg-amber-base text-ink">
+          <Badge variant="primary" className="shadow-brutal-sm px-3 py-0.5 bg-amber-base text-ink">
             THE USUAL SUSPECTS
           </Badge>
           <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-ink font-heading uppercase">
@@ -125,13 +125,13 @@ export const RolesSection: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Sparkles className="size-4 text-amber-shade" />
-              <span className="text-[10px] sm:text-[11px] font-mono font-black uppercase tracking-widest text-ink-muted">
+              <span className="text-xs font-mono font-black uppercase tracking-widest text-ink-muted">
                 EXHIBIT A • SECRET INTEL PEEK
               </span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
               What Each Player Actually Sees
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm font-medium text-ink-muted">
               Category: <span className="font-bold text-ink">{activePair.topic}</span>. Notice the subtle discrepancy.
             </p>
@@ -168,14 +168,14 @@ export const RolesSection: React.FC = () => {
           <div className="p-4 rounded-base border-2 border-black bg-lime-fade shadow-brutal-sm flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-mono font-black uppercase text-ink-muted">CIVILIAN SCREEN</span>
-                <Badge variant="lime" className="text-[9px] bg-lime-base">Majority (3+)</Badge>
+                <span className="text-xs font-mono font-black uppercase text-ink-muted">CIVILIAN SCREEN</span>
+                <Badge variant="lime" className="bg-lime-base">Majority (3+)</Badge>
               </div>
               <div className="py-3 px-2 rounded-base border-2 border-black bg-paper shadow-brutal-sm font-mono font-black text-xl text-ink">
                 {revealed ? activePair.civilian : "••••••••"}
               </div>
             </div>
-            <p className="text-[11px] font-medium text-ink-muted">
+            <p className="text-xs font-medium text-ink-muted">
               Gives clues to confirm fellow civilians without spilling it to Mr. White.
             </p>
           </div>
@@ -184,14 +184,14 @@ export const RolesSection: React.FC = () => {
           <div className="p-4 rounded-base border-2 border-black bg-sky-fade shadow-brutal-sm flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-mono font-black uppercase text-ink-muted">UNDERCOVER SCREEN</span>
-                <Badge variant="secondary" className="text-[9px] bg-sky-base">Cousin Word</Badge>
+                <span className="text-xs font-mono font-black uppercase text-ink-muted">UNDERCOVER SCREEN</span>
+                <Badge variant="secondary" className="bg-sky-base">Cousin Word</Badge>
               </div>
               <div className="py-3 px-2 rounded-base border-2 border-black bg-paper shadow-brutal-sm font-mono font-black text-xl text-ink">
                 {revealed ? activePair.undercover : "••••••••"}
               </div>
             </div>
-            <p className="text-[11px] font-medium text-ink-muted">
+            <p className="text-xs font-medium text-ink-muted">
               Thinks they are normal until someone gives a clue that makes no sense.
             </p>
           </div>
@@ -200,14 +200,14 @@ export const RolesSection: React.FC = () => {
           <div className="p-4 rounded-base border-2 border-dashed border-black bg-canvas-fade shadow-none flex flex-col justify-between space-y-3">
             <div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-mono font-black uppercase text-ink-muted">MR. WHITE SCREEN</span>
-                <Badge variant="outline" className="text-[9px] border-dashed bg-paper">Blank</Badge>
+                <span className="text-xs font-mono font-black uppercase text-ink-muted">MR. WHITE SCREEN</span>
+                <Badge variant="outline" className="border-dashed bg-paper">Blank</Badge>
               </div>
               <div className="py-3 px-2 rounded-base border-2 border-dashed border-black bg-paper text-ink font-mono font-bold text-sm flex items-center justify-center min-h-[52px]">
                 {revealed ? "[ NO WORD • WING IT ]" : "••••••••"}
               </div>
             </div>
-            <p className="text-[11px] font-medium text-ink-muted">
+            <p className="text-xs font-medium text-ink-muted">
               Zero clues. Pure theater. Can steal the game at the end by guessing the civilian word.
             </p>
           </div>
@@ -218,9 +218,9 @@ export const RolesSection: React.FC = () => {
       <div className="rounded-base border-[3px] border-black bg-paper p-5 sm:p-8 shadow-brutal">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 border-b-2 border-black pb-4">
           <div>
-            <h3 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
+            <h2 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
               Anatomy of a Betrayal
-            </h3>
+            </h2>
             <p className="text-xs sm:text-sm font-medium text-ink-muted">
               Four quick steps. 5-10 minutes per round. Weeks of trust issues.
             </p>
@@ -242,9 +242,9 @@ export const RolesSection: React.FC = () => {
               <div className="size-8 rounded-base border-2 border-black bg-lime-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
                 1
               </div>
-              <h4 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
+              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
                 <GiSecretBook className="size-4" /> Private Intel
-              </h4>
+              </h3>
               <p className="text-xs font-medium text-ink-muted">
                 Check your screen privately. Try not to make the 'oh no' face immediately.
               </p>
@@ -256,9 +256,9 @@ export const RolesSection: React.FC = () => {
               <div className="size-8 rounded-base border-2 border-black bg-amber-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
                 2
               </div>
-              <h4 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
+              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
                 <GiDiscussion className="size-4" /> Drop a Clue
-              </h4>
+              </h3>
               <p className="text-xs font-medium text-ink-muted">
                 Say one word or short phrase. Too vague and you look guilty; too specific and Mr. White thanks you.
               </p>
@@ -270,9 +270,9 @@ export const RolesSection: React.FC = () => {
               <div className="size-8 rounded-base border-2 border-black bg-sky-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
                 3
               </div>
-              <h4 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
+              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
                 <GiMagnifyingGlass className="size-4" /> Interrogation
-              </h4>
+              </h3>
               <p className="text-xs font-medium text-ink-muted">
                 Analyze who paused too long, who blinked weirdly, and who is defending the wrong person.
               </p>
@@ -284,9 +284,9 @@ export const RolesSection: React.FC = () => {
               <div className="size-8 rounded-base border-2 border-black bg-rose-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
                 4
               </div>
-              <h4 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
+              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
                 <GiVote className="size-4" /> Cast Out
-              </h4>
+              </h3>
               <p className="text-xs font-medium text-ink-muted">
                 Point fingers simultaneously. The player with the most votes gets eliminated. No refunds.
               </p>

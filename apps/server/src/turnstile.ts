@@ -1,13 +1,20 @@
+/** Stands in for a solved check. Anyone can read it in the source. */
+export const TEST_TOKEN = "test-turnstile-token";
+
 /**
  * Verifies a Cloudflare Turnstile token using Cloudflare's siteverify API.
  */
 export async function verifyTurnstile(
   token: string,
   secret: string,
-  remoteIp?: string
+  remoteIp?: string,
+  enforce = false
 ): Promise<boolean> {
-  // Allow test / development bypass tokens
-  if (token === "test-turnstile-token" || secret.startsWith("mock-")) {
+  if (token === TEST_TOKEN) {
+    return !enforce;
+  }
+  // Development bypass, chosen by whoever sets the secret.
+  if (secret.startsWith("mock-")) {
     return true;
   }
 

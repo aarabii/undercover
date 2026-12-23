@@ -124,7 +124,7 @@ Because hardcoded `aarab.me` domains were removed from `apps/server/wrangler.jso
   - Website: `https://undercover.aarab.me`
   - Description: `Real-time, zero-login, in-person social deduction word game for 4–20 players (Astro, React, Cloudflare Workers, Durable Objects).`
   - Topics: `social-deduction`, `party-game`, `word-game`, `multiplayer-game`, `cloudflare-workers`, `durable-objects`, `partyserver`, `astro`, `react`, `typescript`, `bun`, `neo-brutalism`
-- [ ] **Upload a social preview image**: In GitHub **Settings -> General -> Social preview**, upload `apps/web/public/og-image.png` (or a custom 1280x640 banner).
+- [ ] **Upload a social preview image**: In GitHub **Settings -> General -> Social preview**, upload `apps/web/public/og-image.jpg` (or a custom 1280x640 banner).
 - [ ] **Enable GitHub Discussions and Private Vulnerability Reporting**:
   - **Settings -> General -> Features**: Check **Discussions**.
   - **Settings -> Code security -> Private vulnerability reporting**: Click **Enable**.

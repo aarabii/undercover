@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Browser } from "@playwright/test";
+import { test, expect, type Page, type Browser } from "./fixtures";
 
 // Helper to join a player through invite link and host approval
 async function addPlayerToRoom(
@@ -25,11 +25,28 @@ async function addPlayerToRoom(
   // Host approves request
   const requestRow = hostPage.locator(`[data-testid="pending-request-${playerName}"]`);
   await expect(requestRow).toBeVisible();
-  await requestRow.locator('button:has-text("Accept")').click();
+  await requestRow.locator('button:has-text("Approve")').click();
 
   // Both should now see the player in the lobby roster
-  await expect(page.locator(`text=${playerName}`)).toBeVisible();
+  await expect(page.getByText(playerName, { exact: true })).toBeVisible();
   return { context, page };
+}
+
+// The secret card is a dialog that covers the host controls, so close it before using them.
+async function closeSecretCard(page: Page) {
+  await page.keyboard.press("Escape");
+  await expect(page.locator("text=Hide Secret Info")).toHaveCount(0);
+}
+
+// Role reveal may run out on its own, so keep skipping until voting is on screen.
+async function skipToVoting(hostPage: Page) {
+  const voting = hostPage.locator('[data-testid="phase-bar"][data-phase="VOTING"]');
+  await expect(async () => {
+    if (!(await voting.isVisible())) {
+      await hostPage.click('button:has-text("Skip Timer")', { timeout: 1000 });
+    }
+    await expect(voting).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
 }
 
 test.describe("Undercover E2E Game Suite", () => {
@@ -38,7 +55,7 @@ test.describe("Undercover E2E Game Suite", () => {
     await hostPage.goto("/play?action=create");
 
     // Wait for code to be generated and displayed
-    const codeDisplay = hostPage.locator("div.font-mono.text-3xl, div.font-mono.text-4xl");
+    const codeDisplay = hostPage.getByTestId("room-code");
     await expect(codeDisplay).toBeVisible({ timeout: 15000 });
     const codeText = await codeDisplay.textContent();
     const roomCode = codeText?.trim() || "";
@@ -65,7 +82,7 @@ test.describe("Undercover E2E Game Suite", () => {
   test("2. Full 4-player game to Civilians Win condition", async ({ page: hostPage, browser }) => {
     // 1. Host creates room
     await hostPage.goto("/play?action=create");
-    const codeDisplay = hostPage.locator("div.font-mono.text-3xl, div.font-mono.text-4xl");
+    const codeDisplay = hostPage.getByTestId("room-code");
     await expect(codeDisplay).toBeVisible({ timeout: 15000 });
     const roomCode = (await codeDisplay.textContent())?.trim() || "";
 
@@ -74,8 +91,10 @@ test.describe("Undercover E2E Game Suite", () => {
     await expect(hostPage.locator("text=Players (1 /")).toBeVisible();
 
     // Enable Show Roles in lobby so we can verify identities
-    await hostPage.click('button:has-text("Roles Hidden")');
-    await expect(hostPage.locator('button:has-text("Roles Shown")')).toBeVisible();
+    await hostPage.click('button[aria-label="Edit house rules"]');
+    const showRoles = hostPage.getByRole("switch", { name: "Show roles on cards" });
+    await showRoles.click();
+    await expect(showRoles).toBeChecked();
 
     // 2. Add 3 more players
     const p2 = await addPlayerToRoom(browser, hostPage, roomCode, "Player2");
@@ -94,7 +113,7 @@ test.describe("Undercover E2E Game Suite", () => {
 
     // 4. Role reveal phase: check secret info cards
     for (const p of allPages) {
-      await expect(p.locator("text=Check Your Identity")).toBeVisible();
+      await expect(p.locator('[data-testid="phase-bar"][data-phase="ROLE_REVEAL"]')).toBeVisible();
       // Show secret info
       await p.click('button:has-text("Show Secret Info")');
       await expect(p.locator("text=Hide Secret Info")).toBeVisible();
@@ -118,21 +137,16 @@ test.describe("Undercover E2E Game Suite", () => {
     expect(undercoverName).toBeTruthy();
 
     // 5. Host skips to Discussion and then to Voting
-    if (await hostPage.locator("text=Check Your Identity").isVisible()) {
-      await hostPage.click('button:has-text("Skip Timer")');
-    }
-    if (await hostPage.locator("text=Discussion Phase").isVisible()) {
-      await hostPage.click('button:has-text("Skip Timer")');
-    }
-    await expect(hostPage.locator("text=Voting Phase")).toBeVisible();
+    await closeSecretCard(hostPage);
+    await skipToVoting(hostPage);
 
     // 6. Civilians vote to eliminate the Undercover player, Undercover votes for someone else
     for (const p of allPages) {
       if (p === undercoverPage) {
         // Undercover votes for another player
-        await p.locator('div[role="button"]').first().click();
+        await p.locator('button[data-testid="player-tile"]').first().click();
       } else {
-        await p.locator(`div[role="button"][aria-label*="${undercoverName}"]`).first().click();
+        await p.locator('button[data-testid="player-tile"]', { hasText: undercoverName }).first().click();
       }
     }
 
@@ -157,7 +171,7 @@ test.describe("Undercover E2E Game Suite", () => {
   test("3. Tie round where nobody is eliminated", async ({ page: hostPage, browser }) => {
     // 1. Host creates room
     await hostPage.goto("/play?action=create");
-    const codeDisplay = hostPage.locator("div.font-mono.text-3xl, div.font-mono.text-4xl");
+    const codeDisplay = hostPage.getByTestId("room-code");
     await expect(codeDisplay).toBeVisible({ timeout: 15000 });
     const roomCode = (await codeDisplay.textContent())?.trim() || "";
 
@@ -172,15 +186,13 @@ test.describe("Undercover E2E Game Suite", () => {
     await hostPage.click('button:has-text("Start Game")');
 
     // Skip to voting
-    await hostPage.click('button:has-text("Skip Timer")');
-    await hostPage.click('button:has-text("Skip Timer")');
-    await expect(hostPage.locator("text=Voting Phase")).toBeVisible();
+    await skipToVoting(hostPage);
 
     // Tie: Alice and Bob vote for Charlie; Charlie and Dave vote for Bob
-    await hostPage.locator('div[role="button"][aria-label*="Charlie"]').first().click();
-    await p2.page.locator('div[role="button"][aria-label*="Charlie"]').first().click();
-    await p3.page.locator('div[role="button"][aria-label*="Bob"]').first().click();
-    await p4.page.locator('div[role="button"][aria-label*="Bob"]').first().click();
+    await hostPage.locator('button[data-testid="player-tile"]', { hasText: "Charlie" }).first().click();
+    await p2.page.locator('button[data-testid="player-tile"]', { hasText: "Charlie" }).first().click();
+    await p3.page.locator('button[data-testid="player-tile"]', { hasText: "Bob" }).first().click();
+    await p4.page.locator('button[data-testid="player-tile"]', { hasText: "Bob" }).first().click();
 
     // Voting automatically closes on all voted -> ELIMINATION shows TIE
     await expect(hostPage.locator("text=TIE — Nobody Eliminated")).toBeVisible({ timeout: 15000 });
@@ -193,7 +205,7 @@ test.describe("Undercover E2E Game Suite", () => {
   test("4. Mr. White guess wrong and guess right", async ({ page: hostPage, browser }) => {
     // 1. Host creates room
     await hostPage.goto("/play?action=create");
-    const codeDisplay = hostPage.locator("div.font-mono.text-3xl, div.font-mono.text-4xl");
+    const codeDisplay = hostPage.getByTestId("room-code");
     await expect(codeDisplay).toBeVisible({ timeout: 15000 });
     const roomCode = (await codeDisplay.textContent())?.trim() || "";
 
@@ -201,11 +213,14 @@ test.describe("Undercover E2E Game Suite", () => {
     await hostPage.click('button:has-text("Go to the Room")');
 
     // Configure 1 Mr. White and 1 Undercover
-    await hostPage.click('button[aria-label="Increase Mr. White count"]');
+    await hostPage.click('button[aria-label="Edit house rules"]');
+    await hostPage.click('button[aria-label="Increase Mr. White"]');
     await expect(hostPage.locator('[data-testid="mr-white-count"]')).toHaveText("1");
 
     // Show roles enabled
-    await hostPage.click('button:has-text("Roles Hidden")');
+    const showRoles = hostPage.getByRole("switch", { name: "Show roles on cards" });
+    await showRoles.click();
+    await expect(showRoles).toBeChecked();
 
     // Add 4 players (total 5 players to support 2 infiltrators: 1 Undercover + 1 Mr. White)
     const p2 = await addPlayerToRoom(browser, hostPage, roomCode, "P2");
@@ -247,17 +262,17 @@ test.describe("Undercover E2E Game Suite", () => {
     expect(civilianWord).toBeTruthy();
 
     // Skip to voting
-    await hostPage.click('button:has-text("Skip Timer")');
-    await hostPage.click('button:has-text("Skip Timer")');
+    await closeSecretCard(hostPage);
+    await skipToVoting(hostPage);
 
     // Vote to eliminate Mr. White
     for (const item of allPages) {
       if (item === mrWhiteObj) {
         // Mr. White votes for another player
-        await item.page.locator('div[role="button"]').first().click();
+        await item.page.locator('button[data-testid="player-tile"]').first().click();
       } else {
         await item.page
-          .locator(`div[role="button"][aria-label*="${mrWhiteObj!.name}"]`)
+          .locator('button[data-testid="player-tile"]', { hasText: mrWhiteObj!.name })
           .first()
           .click();
       }
@@ -288,7 +303,7 @@ test.describe("Undercover E2E Game Suite", () => {
   test("5. Reconnect after simulated offline", async ({ page: hostPage, browser }) => {
     // 1. Host creates room
     await hostPage.goto("/play?action=create");
-    const codeDisplay = hostPage.locator("div.font-mono.text-3xl, div.font-mono.text-4xl");
+    const codeDisplay = hostPage.getByTestId("room-code");
     await expect(codeDisplay).toBeVisible({ timeout: 15000 });
     const roomCode = (await codeDisplay.textContent())?.trim() || "";
 
@@ -301,7 +316,7 @@ test.describe("Undercover E2E Game Suite", () => {
     await p2.page.close();
 
     // Host should see p2 with "away" indicator
-    await expect(hostPage.locator('span:has-text("away")')).toBeVisible({ timeout: 15000 });
+    await expect(hostPage.getByTestId("player-tile").filter({ hasText: "away" })).toBeVisible({ timeout: 15000 });
 
     // 3. Reconnect: p2 opens the game in the same browser context (session restored from localStorage)
     const p2Reopened = await p2.context.newPage();
@@ -310,7 +325,7 @@ test.describe("Undercover E2E Game Suite", () => {
 
     // p2 is back in the lobby as an active connected player
     await expect(p2Reopened.locator("text=DisconnectMe")).toBeVisible();
-    await expect(hostPage.locator('span:has-text("away")')).toHaveCount(0);
+    await expect(hostPage.getByTestId("player-tile").filter({ hasText: "away" })).toHaveCount(0);
 
     await p2Reopened.close();
     await p2.context.close();

@@ -34,7 +34,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       >
         <img
           src="/favicon.svg"
-          alt="Undercover Default Icon"
+          alt=""
           className="size-full object-contain"
         />
       </div>
@@ -48,7 +48,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           UNDERCOVER
         </span>
         {showTagline && (
-          <span className="text-[10px] font-black uppercase tracking-widest text-ink-muted leading-tight mt-0.5 font-mono">
+          <span className="text-xs font-black uppercase tracking-wide text-ink-muted leading-tight mt-0.5 font-mono">
             Social Deduction
           </span>
         )}

@@ -1,67 +1,45 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
+import { serverClock } from "@/lib/serverClock";
 
-interface GameCountdownProps {
-  endsAt: number | null;
-  serverNow: number;
-  paused: { remainingMs: number } | null;
+function secondsLeft(endsAt: number | null, serverNow: number, paused: { remainingMs: number } | null) {
+  const offset = serverClock.offset(serverNow - Date.now());
+  const ms = paused ? paused.remainingMs : endsAt ? endsAt - (Date.now() + offset) : 0;
+  return Math.max(0, Math.ceil(ms / 1000));
 }
 
-export default function GameCountdown({
-  endsAt,
-  serverNow,
-  paused,
-}: GameCountdownProps) {
-  const [timeLeft, setTimeLeft] = useState<number>(0);
+export function useCountdown(endsAt: number | null, serverNow: number, paused: { remainingMs: number } | null) {
+  const [, setTick] = useState(0);
+  const timeLeft = secondsLeft(endsAt, serverNow, paused);
 
   useEffect(() => {
-    if (paused) {
-      setTimeLeft(Math.max(0, Math.ceil(paused.remainingMs / 1000)));
-      return;
-    }
-
-    if (!endsAt) {
-      setTimeLeft(0);
-      return;
-    }
-
-    const clockOffset = serverNow - Date.now();
-
-    const update = () => {
-      const currentServerTime = Date.now() + clockOffset;
-      const remainingMs = Math.max(0, endsAt - currentServerTime);
-      setTimeLeft(Math.ceil(remainingMs / 1000));
-    };
-
-    update();
-    const interval = setInterval(update, 250);
+    if (paused || !endsAt) return;
+    const interval = setInterval(() => setTick((tick) => tick + 1), 250);
     return () => clearInterval(interval);
-  }, [endsAt, serverNow, paused]);
+  }, [endsAt, paused]);
 
-  const minutes = Math.floor(timeLeft / 60);
-  const seconds = timeLeft % 60;
-  const formatted = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  return timeLeft;
+}
 
-  const isCritical = timeLeft <= 10 && !paused && timeLeft > 0;
+interface GameCountdownProps {
+  seconds: number;
+  paused: boolean;
+  /** False for phases so short that every second of them would be red. */
+  urgent: boolean;
+}
+
+export default function GameCountdown({ seconds, paused, urgent }: GameCountdownProps) {
+  const isCritical = urgent && seconds <= 10 && seconds > 0 && !paused;
 
   return (
-    <div className="relative inline-flex flex-col items-center">
-      {paused && (
-        <span className="absolute -top-3.5 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest bg-crimson-base text-white border-2 border-black rounded-tight shadow-[1px_1px_0px_#000] animate-pulse z-10 font-mono">
-          PAUSED
-        </span>
+    <span
+      role="timer"
+      className={cn(
+        "min-w-23 shrink-0 rounded-base border-2 border-black px-2 text-center font-mono text-3xl leading-10 font-black tabular-nums",
+        paused ? "bg-canvas-fade text-ink-muted" : isCritical ? "bg-crimson-fade text-crimson-ink" : "bg-paper text-ink"
       )}
-
-      <div
-        className={`font-mono text-4xl sm:text-5xl font-black tabular-nums tracking-tight px-6 py-2.5 rounded-base border-[3px] border-black select-none transition-all ${
-          paused
-            ? "text-ink-muted bg-canvas-fade shadow-none"
-            : isCritical
-            ? "text-crimson-shade bg-crimson-fade border-crimson-shade animate-pulse shadow-[4px_4px_0px_#E03A2F]"
-            : "text-ink bg-paper shadow-brutal"
-        }`}
-      >
-        {formatted}
-      </div>
-    </div>
+    >
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
   );
 }

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import type { CardView } from "@game/types";
 import { useGameStore } from "@/stores/gameStore";
 import { Button } from "@/components/ui/button";
@@ -12,18 +11,21 @@ import {
 } from "@/components/ui/dialog";
 import { Eye, EyeOff, ShieldAlert, Sparkles } from "lucide-react";
 
+// Closed by the store, not by an effect: the card must be shut before a new phase is painted,
+// including phases that have no card on screen at all.
+useGameStore.subscribe((state, before) => {
+  const moved =
+    state.roomView?.phase !== before.roomView?.phase || state.roomView?.round !== before.roomView?.round;
+  if (moved && state.isInfoCardVisible) state.setInfoCardVisible(false);
+});
+
 interface RoleCardProps {
   card?: CardView;
   className?: string;
 }
 
 export default function RoleCard({ card, className = "" }: RoleCardProps) {
-  const { roomView, isInfoCardVisible, setInfoCardVisible } = useGameStore();
-
-  // Auto-close secret info modal if game phase changes
-  useEffect(() => {
-    setInfoCardVisible(false);
-  }, [roomView?.phase, setInfoCardVisible]);
+  const { isInfoCardVisible, setInfoCardVisible } = useGameStore();
 
   if (!card) return null;
 
@@ -64,7 +66,7 @@ export default function RoleCard({ card, className = "" }: RoleCardProps) {
     default:
       title = "YOUR WORD";
       description =
-        "This is your word. Say something believable. Or don't—chaos is also a valid strategy.";
+        "Someone here has a different word, and it could be you. Listen before you commit.";
       shadowClass = "shadow-[6px_6px_0px_#000]";
       borderClass = "border-[3px] border-black";
       break;
@@ -78,7 +80,7 @@ export default function RoleCard({ card, className = "" }: RoleCardProps) {
         variant="primary"
         size="default"
         onClick={() => setInfoCardVisible(true)}
-        className="w-full flex items-center justify-center gap-2 h-12 text-sm font-black uppercase tracking-wider font-mono shadow-brutal"
+        className="w-full flex items-center justify-center gap-2 h-auto min-h-12 [@media(max-height:700px)]:min-h-11 whitespace-normal py-1 text-sm font-black uppercase tracking-wider font-mono shadow-brutal"
       >
         <Eye className="size-4 shrink-0" />
         <span>Show Secret Info</span>
@@ -90,7 +92,7 @@ export default function RoleCard({ card, className = "" }: RoleCardProps) {
         <DialogContent className={`max-w-md bg-paper ${borderClass} ${shadowClass} p-6 text-center`}>
           <DialogHeader className="border-b-2 border-black pb-3">
             <div className="flex items-center justify-center gap-2">
-              <ShieldAlert className="size-5 text-ink" />
+              <ShieldAlert aria-hidden="true" className="size-5 shrink-0 text-ink" />
               <DialogTitle
                 className="font-heading font-black text-xl text-ink"
                 data-testid="role-card-title"
@@ -110,8 +112,8 @@ export default function RoleCard({ card, className = "" }: RoleCardProps) {
                 {card.word}
               </div>
             ) : (
-              <div className="py-3.5 px-4 bg-canvas border-2 border-dashed border-black rounded-base font-mono text-base font-bold text-ink-muted">
-                [ ABSOLUTELY NOTHING ]
+              <div className="py-3.5 px-4 bg-canvas border-2 border-dashed border-black rounded-base font-mono text-base font-bold text-balance text-ink-muted">
+                [&nbsp;ABSOLUTELY NOTHING&nbsp;]
               </div>
             )}
 
@@ -119,7 +121,7 @@ export default function RoleCard({ card, className = "" }: RoleCardProps) {
               {description}
             </p>
 
-            <span className="block text-[10px] font-mono font-medium text-ink-muted pt-1">
+            <span className="block text-xs font-mono font-medium text-ink-muted pt-1">
               (Auto-hides if you switch tabs)
             </span>
           </div>

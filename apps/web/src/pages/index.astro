@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import SiteHead from "../components/common/SiteHead.astro";
 import Container from "../components/common/Container";
 import AppHeader from "../components/common/AppHeader";
 import AppFooter from "../components/common/AppFooter";
@@ -7,41 +8,16 @@ import LandingActions from "../components/landing/LandingActions";
 import RolesSection from "../components/landing/RolesSection";
 import { Badge } from "../components/ui/badge";
 import { Shield } from "lucide-react";
-
-const ogImageUrl = new URL("/og-image.png", Astro.site ?? "http://localhost:4321").toString();
 ---
 
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <!-- SVG Icon as Tab and Default Icon -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate icon" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content={Astro.generator} />
-    <title>Undercover | Social Deduction Word Game</title>
-    <meta
-      name="description"
-      content="A real-time, zero-login social deduction word game for groups and calls. Civilians vs Undercover vs Mr. White. Built with neo-brutalism design."
-    />
-    <meta property="og:title" content="Undercover — Social Deduction Word Game" />
-    <meta property="og:description" content="Find the impostor before they find you. Instant browser play for 4–20 players." />
-    <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Undercover | Social Deduction Word Game" />
-    <meta name="twitter:description" content="Find the impostor before they find you. Instant browser play for 4–20 players." />
-    <meta name="twitter:image" content={ogImageUrl} />
-
-    <!-- Google Fonts: Archivo Black, Public Sans, IBM Plex Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500;700&family=Public+Sans:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
+  <SiteHead
+    title="Undercover | Social Deduction Word Game"
+    description="A real-time, zero-login social deduction word game for groups and calls. Civilians vs Undercover vs Mr. White. Built with neo-brutalism design."
+    ogTitle="Undercover — Social Deduction Word Game"
+    twitterTitle="Undercover | Social Deduction Word Game"
+    ogDescription="Find the impostor before they find you. Instant browser play for 4–20 players."
+  />
   <body class="bg-canvas text-ink bg-dossier-grid min-h-screen flex flex-col justify-between font-para selection:bg-amber-tint selection:text-ink">
     <!-- Top Header -->
     <div class="border-b-[3px] border-black bg-paper/95 backdrop-blur-xs sticky top-0 z-40">
@@ -58,7 +34,7 @@ const ogImageUrl = new URL("/og-image.png", Astro.site ?? "http://localhost:4321
         <div class="mb-5 sm:mb-6">
           <Badge
             variant="primary"
-            className="px-3 py-1 text-[11px] sm:text-xs font-black tracking-wider uppercase border-2 border-black shadow-brutal-sm inline-flex items-center gap-1.5 bg-amber-base text-ink"
+            className="px-3 py-1 text-xs font-black tracking-wider uppercase border-2 border-black shadow-brutal-sm inline-flex items-center gap-1.5 bg-amber-base text-ink"
           >
             <Shield className="size-3.5 stroke-[2.5]" />
             <span>NO LOGIN • 4–20 PLAYERS • REAL-TIME</span>

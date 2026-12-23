@@ -1,7 +1,7 @@
-import { useMemo } from "react";
 import type { AvatarConfig, Role, ElimReason } from "@game/types";
-import { getAvatarDataUri } from "@/lib/avatar";
+import { useAvatarDataUri } from "@/components/common/useAvatarDataUri";
 import { Crown, Skull, Check, Pencil } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export interface AvatarTileProps {
   avatar: AvatarConfig;
@@ -14,15 +14,25 @@ export interface AvatarTileProps {
     role?: Role;
   };
   isAway?: boolean;
+  /** Pass true or false when the tile is one of several choices; leave it out otherwise. */
   isSelected?: boolean;
-  isVotedForMe?: boolean; // Kept for backward compatibility
   voteCount?: number;
+  /** Shows the pencil. It is only a badge: the whole tile is the control. */
   canEdit?: boolean;
-  onEdit?: () => void;
+  /** What a tap does, read out after the name. */
+  actionLabel?: string;
   onClick?: () => void;
   size?: "sm" | "md" | "lg";
   className?: string;
 }
+
+const ROLE_TAGS: Record<Role, { label: string; className: string }> = {
+  CIVILIAN: { label: "Civilian", className: "bg-lime-base" },
+  UNDERCOVER: { label: "Undercover", className: "bg-sky-base" },
+  MR_WHITE: { label: "Mr. White", className: "bg-paper border-dashed" },
+};
+
+const TAG = "inline-block whitespace-nowrap rounded-tight border border-black text-xs leading-4 text-ink";
 
 export default function AvatarTile({
   avatar,
@@ -32,172 +42,128 @@ export default function AvatarTile({
   isEliminated = false,
   eliminatedInfo,
   isAway = false,
-  isSelected = false,
-  isVotedForMe = false,
+  isSelected,
   voteCount,
   canEdit = false,
-  onEdit,
+  actionLabel = canEdit ? "edit" : undefined,
   onClick,
   size = "md",
-  className = "",
+  className,
 }: AvatarTileProps) {
-  const dataUri = useMemo(() => getAvatarDataUri(avatar), [avatar]);
-  const isVoted = isSelected || isVotedForMe;
-
-  const sizeClasses = {
-    sm: "size-14 text-xs",
-    md: "size-20 text-sm",
-    lg: "size-28 text-base",
-  }[size];
-
-  const ringClasses = useMemo(() => {
-    if (isEliminated) {
-      return "border-2 border-black opacity-75 grayscale";
-    }
-    if (isAway) {
-      return "border-2 border-dashed border-black opacity-60";
-    }
-    if (isVoted) {
-      return "border-[3px] border-black bg-sky-tint shadow-[3px_3px_0px_#000] scale-105";
-    }
-    if (isMe) {
-      return "border-[3px] border-black bg-mint-fade shadow-[2px_2px_0px_#10B981]";
-    }
-    return "border-2 border-black bg-paper shadow-[2px_2px_0px_#000]";
-  }, [isEliminated, isAway, isVoted, isMe]);
-
+  const dataUri = useAvatarDataUri(avatar);
   const isClickable = Boolean(onClick && !isEliminated);
+  const role = isEliminated && eliminatedInfo?.role ? ROLE_TAGS[eliminatedInfo.role] : null;
+  const votes = voteCount ? `${voteCount} ${voteCount === 1 ? "vote" : "votes"}` : null;
 
-  return (
-    <div
-      className={`relative flex flex-col items-center select-none group min-w-[56px] min-h-[56px] ${
-        isClickable ? "cursor-pointer transition-transform active:translate-y-0.5" : ""
-      } ${className}`}
-      onClick={isClickable ? onClick : undefined}
-      role={isClickable ? "button" : undefined}
-      tabIndex={isClickable ? 0 : undefined}
-      onKeyDown={(e) => {
-        if ((e.key === "Enter" || e.key === " ") && isClickable && onClick) {
-          e.preventDefault();
-          onClick();
-        }
-      }}
-      aria-label={`${name}${isMe ? ", You" : ""}${isHost ? ", Host" : ""}${isEliminated ? ", Eliminated" : ""}${isAway ? ", Away" : ""}`}
-    >
-      {/* Main Avatar Circle */}
-      <div
-        className={`relative ${sizeClasses} rounded-full p-1.5 flex items-center justify-center transition-all ${ringClasses}`}
+  const ringClasses = isEliminated
+    ? "border-2 opacity-75 grayscale"
+    : isSelected
+    ? "border-4 bg-sky-tint shadow-[3px_3px_0px_#000]"
+    : isAway
+    ? "border-2 border-dashed opacity-60"
+    : isMe
+    ? "border-[3px] bg-mint-fade shadow-[2px_2px_0px_#10B981]"
+    : "border-2 bg-paper shadow-[2px_2px_0px_#000]";
+
+  const content = (
+    <>
+      <span
+        className={cn(
+          "relative flex shrink-0 items-center justify-center rounded-full border-black p-1",
+          { sm: "size-14", md: "size-15", lg: "size-28 p-1.5" }[size],
+          ringClasses
+        )}
       >
-        {/* Inner container to prevent avatar image overflow */}
-        <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
+        <span className="flex size-full items-center justify-center overflow-hidden rounded-full">
+          {/* Empty alt: the name is written underneath. */}
           <img
             src={dataUri}
-            alt={name}
-            className={`w-full h-full object-contain pointer-events-none ${
-              isEliminated ? "grayscale contrast-125" : ""
-            }`}
+            alt=""
+            className={cn("pointer-events-none size-full object-contain", isEliminated && "grayscale contrast-125")}
           />
-        </div>
-
-        {/* Host Crown Badge */}
-        {isHost && (
-          <div
-            className="absolute -top-1.5 -right-1.5 size-6 rounded-full border-2 border-black bg-amber-base flex items-center justify-center shadow-[1px_1px_0px_#000] z-10"
-            title="Host"
-          >
-            <Crown className="size-3.5 text-black fill-black" />
-          </div>
-        )}
-
-        {/* Voted checkmark badge (shows on the player user voted for) */}
-        {isVoted && !isEliminated && !isMe && (
-          <div
-            className="absolute -top-1.5 -left-1.5 size-6 rounded-full border-2 border-black bg-lime-base flex items-center justify-center shadow-[1px_1px_0px_#000] z-10"
-            title="Your vote"
-          >
-            <Check className="size-3.5 text-black stroke-[3]" />
-          </div>
-        )}
-
-        {/* Eliminated Skull Stamp */}
-        {isEliminated && (
-          <div
-            className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full"
-            title="Eliminated"
-          >
-            <div className="bg-crimson-base border-2 border-black p-1.5 rounded-full rotate-[-8deg] shadow-[2px_2px_0px_#000]">
-              <Skull className="size-5 text-white" />
-            </div>
-          </div>
-        )}
-
-        {/* Editable Pencil Badge */}
-        {canEdit && onEdit && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit();
-            }}
-            className="absolute -bottom-1 -right-1 p-1.5 rounded-full border-2 border-black bg-amber-base hover:bg-amber-tint active:translate-x-0.5 active:translate-y-0.5 shadow-[2px_2px_0px_#000] cursor-pointer z-10"
-            title="Edit avatar"
-            aria-label="Edit avatar"
-          >
-            <Pencil className="size-3.5 text-black" />
-          </button>
-        )}
-      </div>
-
-      {/* Name and Tags */}
-      <div className="mt-1 text-center max-w-[100px] flex flex-col items-center">
-        <span
-          className={`block text-xs font-black truncate max-w-full ${
-            isEliminated
-              ? "line-through text-ink-muted"
-              : isMe
-              ? "text-mint-shade"
-              : "text-ink"
-          }`}
-        >
-          {name}
         </span>
 
-        {/* You badge */}
-        {isMe && !isEliminated && (
-          <span className="inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded-tight bg-mint-tint text-ink border border-black shadow-[1px_1px_0px_#000] mt-0.5">
-            YOU
+        {isHost && (
+          <span aria-hidden="true" title="Host" className="absolute -top-1.5 -right-1.5 z-10 flex size-6 items-center justify-center rounded-full border-2 border-black bg-amber-base shadow-[1px_1px_0px_#000]">
+            <Crown className="size-3.5 fill-black text-black" />
           </span>
         )}
 
-        {/* Away Badge */}
-        {isAway && !isEliminated && (
-          <span className="inline-block text-[10px] font-bold text-ink-muted uppercase">
-            away
+        {isSelected && !isEliminated && (
+          <span aria-hidden="true" title="Your vote" className="absolute -top-1.5 -left-1.5 z-10 flex size-6 items-center justify-center rounded-full border-2 border-black bg-lime-base shadow-[1px_1px_0px_#000]">
+            <Check className="size-3.5 stroke-[3] text-black" />
           </span>
         )}
 
-        {/* Revealed Role after elimination */}
-        {isEliminated && eliminatedInfo?.role && (
+        {isEliminated && (
+          <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40">
+            <span className="flex rotate-[-8deg] rounded-full border-2 border-black bg-crimson-base p-1.5 shadow-[2px_2px_0px_#000]">
+              <Skull className="size-5 text-white" />
+            </span>
+          </span>
+        )}
+
+        {canEdit && (
+          <span aria-hidden="true" className="absolute -right-1 -bottom-1 z-10 flex rounded-full border-2 border-black bg-amber-base p-1 shadow-[2px_2px_0px_#000]">
+            <Pencil className={cn("text-black", size === "lg" ? "size-4" : "size-3")} />
+          </span>
+        )}
+      </span>
+
+      <span className="flex w-full flex-col items-center gap-0.5">
+        {name && (
           <span
-            className={`inline-block px-1.5 py-0.5 text-[9px] font-black uppercase rounded-tight border border-black mt-0.5 ${
-              eliminatedInfo.role === "CIVILIAN"
-                ? "bg-lime-base text-ink"
-                : eliminatedInfo.role === "UNDERCOVER"
-                ? "bg-sky-base text-ink"
-                : "bg-paper text-ink border-dashed"
-            }`}
+            className={cn(
+              "line-clamp-2 w-full text-xs leading-4 font-bold tracking-tight [overflow-wrap:anywhere]",
+              isEliminated ? "text-ink-muted line-through" : "text-ink"
+            )}
           >
-            {eliminatedInfo.role === "MR_WHITE" ? "Mr. White" : eliminatedInfo.role}
+            {name}
           </span>
         )}
+        {isMe && !isEliminated && <span className={cn(TAG, "bg-mint-tint px-1 font-black uppercase")}>You</span>}
+        {isAway && !isEliminated && <span className="text-xs leading-4 font-bold text-ink-muted">away</span>}
+        {/* Tight and in normal case, so that "Undercover" fits a 64 px tile. */}
+        {role && <span className={cn(TAG, "px-px font-bold tracking-[-0.06em]", role.className)}>{role.label}</span>}
+        {votes && <span className={cn(TAG, "bg-crimson-base px-1 font-mono font-bold tracking-tighter")}>{votes}</span>}
+      </span>
+    </>
+  );
 
-        {/* Tally count badge during / after voting */}
-        {typeof voteCount === "number" && voteCount > 0 && (
-          <span className="inline-block px-1.5 py-0.5 text-[10px] font-mono font-bold bg-crimson-base text-ink border border-black rounded-tight mt-0.5 shadow-[1px_1px_0px_#000]">
-            {voteCount} {voteCount === 1 ? "vote" : "votes"}
-          </span>
+  const classes = cn(
+    "relative flex flex-col items-center gap-1 rounded-base py-1 text-center select-none",
+    { sm: "w-16", md: "w-full min-w-16 max-w-24", lg: "w-32" }[size],
+    isSelected && !isEliminated && "bg-sky-fade",
+    className
+  );
+
+  if (isClickable) {
+    return (
+      <button
+        type="button"
+        data-testid="player-tile"
+        title={name || undefined}
+        aria-label={[name, isMe && "you", isHost && "host", isAway && "away", role?.label, votes, actionLabel]
+          .filter(Boolean)
+          .join(", ")}
+        aria-pressed={isSelected}
+        onClick={onClick}
+        className={cn(
+          classes,
+          "min-h-18 cursor-pointer transition-transform active:translate-y-0.5 focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
         )}
-      </div>
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div data-testid="player-tile" title={name || undefined} className={classes}>
+      {content}
+      {isHost && <span className="sr-only">, host</span>}
+      {isEliminated && <span className="sr-only">, eliminated</span>}
+      {isSelected && <span className="sr-only">, your vote</span>}
     </div>
   );
 }

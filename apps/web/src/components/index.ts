@@ -2,9 +2,11 @@
 export { default as AppHeader } from "./common/AppHeader";
 export { default as AppFooter } from "./common/AppFooter";
 export { default as Container } from "./common/Container";
+export { default as RoomScreen } from "./common/RoomScreen";
 export { BrandLogo } from "./common/BrandLogo";
 export { default as AvatarTile } from "./common/AvatarTile";
 export { default as StatusBanner } from "./common/StatusBanner";
+export { ErrorBoundary, ErrorScreen } from "./common/ErrorScreen";
 
 // Landing
 export { default as LandingActions } from "./landing/LandingActions";
@@ -48,6 +50,12 @@ export * from "./ui/button";
 export * from "./ui/card";
 export * from "./ui/dialog";
 export * from "./ui/input";
+export * from "./ui/confirm-dialog";
+export * from "./ui/bottom-bar";
+export * from "./ui/switch";
+export * from "./ui/segmented-control";
+export * from "./ui/stepper";
+export * from "./ui/live-message";
 
 // Orchestrator
 export { default as GameApp } from "./GameApp";

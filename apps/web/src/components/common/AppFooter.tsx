@@ -27,13 +27,13 @@ export const AppFooter: React.FC = () => {
           <button
             type="button"
             onClick={() => setPatchNotesOpen(true)}
-            className="px-2.5 py-1 rounded-base border-2 border-black bg-rose-tint shadow-brutal-sm text-ink hover:bg-rose-base transition-colors flex items-center gap-1.5 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+            className="min-h-9 px-2.5 py-1 rounded-base border-2 border-black bg-rose-tint shadow-brutal-sm text-ink hover:bg-rose-base transition-colors flex items-center gap-1.5 cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
             title="View latest updates and patch notes"
           >
             <Newspaper className="size-3.5 text-ink" />
             <span>Updates</span>
-            <span className="text-[10px] font-mono font-black px-1 rounded-tight bg-paper border border-black">
-              v1.2
+            <span className="text-xs font-mono font-black px-1 rounded-tight bg-paper border border-black">
+              v1.3
             </span>
           </button>
 
@@ -41,7 +41,7 @@ export const AppFooter: React.FC = () => {
             href="https://github.com/aarabii/undercover/issues/new?template=bug_report.yml"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2.5 py-1 rounded-base border-2 border-black bg-amber-tint shadow-brutal-sm no-underline text-ink hover:bg-amber-base transition-colors"
+            className="inline-flex min-h-9 items-center px-2.5 py-1 rounded-base border-2 border-black bg-amber-tint shadow-brutal-sm no-underline text-ink hover:bg-amber-base transition-colors"
           >
             Report Bug
           </a>
@@ -51,7 +51,7 @@ export const AppFooter: React.FC = () => {
               href={privacyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-base border-2 border-black bg-sky-tint shadow-brutal-sm no-underline text-ink hover:bg-sky-base transition-colors"
+              className="inline-flex min-h-9 items-center px-2.5 py-1 rounded-base border-2 border-black bg-sky-tint shadow-brutal-sm no-underline text-ink hover:bg-sky-base transition-colors"
             >
               Privacy
             </a>
@@ -62,7 +62,7 @@ export const AppFooter: React.FC = () => {
               href={termsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-base border-2 border-black bg-lime-tint shadow-brutal-sm no-underline text-ink hover:bg-lime-base transition-colors"
+              className="inline-flex min-h-9 items-center px-2.5 py-1 rounded-base border-2 border-black bg-lime-tint shadow-brutal-sm no-underline text-ink hover:bg-lime-base transition-colors"
             >
               Terms
             </a>
@@ -77,7 +77,7 @@ export const AppFooter: React.FC = () => {
             href={authorUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="no-underline text-ink hover:underline font-bold"
+            className="inline-flex min-h-6 items-center px-1 no-underline text-ink hover:underline font-bold"
           >
             aarabii
           </a>

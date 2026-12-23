@@ -1,41 +1,33 @@
-import type { WordPair, Difficulty } from "@game/types";
+import type { Difficulty, WordPair } from "@game/types";
 import { WORD_PAIRS } from "../data/words";
 
+/** Every pair that fits a room's choices. No category chosen means all of them. */
+export function pairsFor(categories: readonly string[], difficulty: Difficulty): WordPair[] {
+  return WORD_PAIRS.filter(
+    (p) =>
+      (categories.length === 0 || categories.includes(p.category)) &&
+      (difficulty === "mixed" || p.difficulty === difficulty)
+  );
+}
+
+/**
+ * A pair the room has not had yet. Once it has had them all, one from the half it had longest
+ * ago, so that a choice of categories holds however long the group plays.
+ */
 export function getWordPair(
-  category: string = "random",
+  categories: readonly string[] = [],
   difficulty: Difficulty = "mixed",
-  usedPairIds: string[] = [],
+  usedPairIds: readonly string[] = [],
   rng: () => number = Math.random
 ): WordPair {
-  let candidates = WORD_PAIRS.filter((p) => !usedPairIds.includes(p.id));
+  const fitting = pairsFor(categories, difficulty);
+  // Only a category that no longer exists leaves nothing to choose from
+  const all = fitting.length > 0 ? fitting : pairsFor([], difficulty);
 
-  // Reset candidates if pool is exhausted
-  if (candidates.length === 0) {
-    candidates = [...WORD_PAIRS];
+  let pool = all.filter((p) => !usedPairIds.includes(p.id));
+  if (pool.length === 0) {
+    const oldestFirst = [...all].sort((a, b) => usedPairIds.lastIndexOf(a.id) - usedPairIds.lastIndexOf(b.id));
+    pool = oldestFirst.slice(0, Math.ceil(oldestFirst.length / 2));
   }
-
-  if (category !== "random") {
-    const byCategory = candidates.filter(
-      (p) => p.category.toLowerCase() === category.toLowerCase()
-    );
-    if (byCategory.length > 0) {
-      candidates = byCategory;
-    }
-  }
-
-  if (difficulty !== "mixed") {
-    const byDifficulty = candidates.filter(
-      (p) => p.difficulty === difficulty || p.difficulties?.includes(difficulty)
-    );
-    if (byDifficulty.length > 0) {
-      candidates = byDifficulty;
-    }
-  }
-
-  const selectedIndex = Math.floor(rng() * candidates.length);
-  const selected = candidates[selectedIndex];
-
-  return {
-    ...selected,
-  };
+  return { ...pool[Math.floor(rng() * pool.length)] };
 }

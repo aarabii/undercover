@@ -172,6 +172,52 @@ describe("Phase 1: Lobby and Settings", () => {
       expect(result.state.players).toHaveLength(1);
     });
 
+    test("a banned player naming someone else affects nobody", () => {
+      const { room, ctx } = setupLobby();
+      const bannedRoom: Room = { ...room, bannedTokenHashes: ["banned-hash"] };
+      deepFreeze(bannedRoom);
+
+      const result = reduce(
+        bannedRoom,
+        {
+          type: "hello",
+          tokenHash: "banned-hash",
+          playerId: room.hostId,
+          payload: { code: "ABCDEF", profile: { name: "BadActor", avatar: avatarFixture } },
+        },
+        ctx
+      );
+
+      expect(result.error?.code).toBe("BANNED");
+      expect(result.effects ?? []).toEqual([]);
+      expect(result.state).toBe(bannedRoom);
+    });
+
+    test("treats the token as the identity when the playerId is wrong", () => {
+      const { room, ctx } = setupLobby();
+      const hello = (tokenHash: string, playerId: string) =>
+        reduce(
+          room,
+          {
+            type: "hello",
+            tokenHash,
+            playerId,
+            payload: { code: "ABCDEF", profile: { name: "Stale", avatar: avatarFixture } },
+          },
+          ctx
+        );
+
+      const result = hello("hash-host", "stale-id");
+      expect(result.state.players).toHaveLength(room.players.length);
+      expect(result.effects).toContainEqual({ type: "close", playerId: room.hostId, reason: "replaced" });
+
+      // An id without its token is a stranger.
+      const stranger = hello("another-hash", room.hostId);
+      expect(stranger.state.players).toHaveLength(room.players.length + 1);
+      expect(stranger.state.players.at(-1)!.status).toBe("pending");
+      expect(stranger.effects ?? []).toEqual([]);
+    });
+
     test("reconnects returning player and replaces active connection", () => {
       const { room, ctx } = setupLobby();
       const roomWithBob: Room = {

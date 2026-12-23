@@ -13,7 +13,7 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev": "bun run --parallel --filter './apps/*' dev",
-    "test": "bun test tests/engine tests/protocol tests/words",
+    "test": "bun test tests/engine tests/protocol tests/words tests/web",
     "test:server": "bun run --cwd apps/server test",
     "typecheck": "bun run --filter '*' typecheck",
     "build": "bun run --filter @game/web build",

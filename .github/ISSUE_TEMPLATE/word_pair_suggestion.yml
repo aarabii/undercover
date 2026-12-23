@@ -48,7 +48,6 @@ body:
         - hard
         - expert
         - party
-        - fan_fav
     validations:
       required: true
 
@@ -56,10 +55,10 @@ body:
     id: pairs
     attributes:
       label: Proposed Word Pairs
-      description: Provide the proposed pairs in { word1: "...", word2: "..." } format (and optional accept aliases for Mr. White guess matching).
+      description: One pair per line, as ["...", "..."]. Neither word may be in the word bank already.
       placeholder: |
-        { word1: "Coffee", word2: "Tea" }
-        { word1: "Subway", word2: "Train", accept: ["metro"] }
+        ["Coffee", "Tea"]
+        ["Subway", "Tram"]
     validations:
       required: true
 

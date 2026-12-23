@@ -1,53 +1,48 @@
 ---
 import "../styles/global.css";
+import SiteHead from "../components/common/SiteHead.astro";
+import PlaySkeleton from "../components/common/PlaySkeleton.astro";
 import Container from "../components/common/Container";
-import AppHeader from "../components/common/AppHeader";
+import PlayHeader from "../components/common/PlayHeader";
 import AppFooter from "../components/common/AppFooter";
 import GameApp from "../components/GameApp";
-
-const ogImageUrl = new URL("/og-image.png", Astro.site ?? "http://localhost:4321").toString();
 ---
 
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate icon" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content={Astro.generator} />
-    <meta name="robots" content="noindex, follow" />
-    <title>Play Undercover — Real-Time Deduction</title>
-    <meta property="og:title" content="Join Undercover — Real-Time Word Deduction" />
-    <meta property="og:description" content="Enter room to play Undercover with your group in real-time. No sign-up required." />
-    <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Join Undercover — Real-Time Word Deduction" />
-    <meta name="twitter:description" content="Enter room to play Undercover with your group in real-time. No sign-up required." />
-    <meta name="twitter:image" content={ogImageUrl} />
-
-    <!-- Google Fonts: Archivo Black, Public Sans, IBM Plex Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500;700&family=Public+Sans:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&display=swap"
-      rel="stylesheet"
-    />
-  </head>
+  <SiteHead
+    title="Play Undercover — Real-Time Deduction"
+    ogTitle="Join Undercover — Real-Time Word Deduction"
+    ogDescription="Enter room to play Undercover with your group in real-time. No sign-up required."
+    noindex
+  />
   <body class="bg-canvas text-ink bg-dossier-grid min-h-screen flex flex-col justify-between font-para selection:bg-amber-tint selection:text-ink">
     <div class="border-b-[3px] border-black bg-paper/95 backdrop-blur-xs sticky top-0 z-40">
       <Container id="play-header" className="py-3 sm:py-3.5">
-        <AppHeader client:load variant="play" />
+        <PlayHeader client:load />
       </Container>
     </div>
 
-    <main class="my-auto py-4 sm:py-6">
-      <Container id="play-main">
-        <GameApp client:only="react" />
+    <main class="flex flex-1 flex-col pt-4 sm:pt-6">
+      <Container id="play-main" className="flex flex-1 flex-col">
+        <GameApp client:only="react">
+          <PlaySkeleton slot="fallback" />
+        </GameApp>
       </Container>
     </main>
 
     <AppFooter client:load />
+
+    <!-- In a room the header is slimmer and the footer is gone. -->
+    <style is:global>
+      body:has([data-in-room]) footer {
+        display: none;
+      }
+      body:has([data-in-room]) #play-header {
+        padding-block: 0.375rem;
+      }
+      html[data-loose-bars] body:has([data-in-room]) div:has(> #play-header) {
+        position: static;
+      }
+    </style>
   </body>
 </html>

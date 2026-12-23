@@ -4,6 +4,8 @@ import {
   getCorsHeaders,
   handleCreateRoom,
   handleGetRoomStatus,
+  isLocalAddress,
+  rateLimit,
 } from "./routes/rooms";
 
 export { Room, Room as RoomServer, nextAlarm, getNextAlarmTime, type Env, type ConnectionState };
@@ -37,7 +39,9 @@ export default {
 
     // 4. WebSocket Routing via PartyServer
     const partyResponse = await routePartykitRequest(request, env, {
-      onBeforeConnect(req) {
+      // Browsers only ever open sockets here, and any other request would cost a written row.
+      onBeforeRequest: () => new Response("Expected a WebSocket", { status: 426 }),
+      async onBeforeConnect(req) {
         const origin = req.headers.get("Origin");
         const allowedOrigins = (env.ALLOWED_ORIGINS || "")
           .split(",")
@@ -54,6 +58,10 @@ export default {
             headers: { "Content-Type": "text/plain" },
           });
         }
+
+        const address = req.headers.get("CF-Connecting-IP") ?? "127.0.0.1";
+        if (isLocalAddress(address)) return;
+        return (await rateLimit(env.SOCKET_LIMITER, address, corsHeaders)) ?? undefined;
       },
     });
 

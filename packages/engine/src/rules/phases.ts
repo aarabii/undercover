@@ -1,12 +1,13 @@
-import type { Room } from "@game/types";
+import type { Room, Player } from "@game/types";
 import type { Action, EngineContext, ReduceResult } from "../types";
-import { LOBBY_DISCONNECT_GRACE_SECONDS } from "../constants";
+import { LOBBY_DISCONNECT_GRACE_SECONDS, MAX_PLAYERS } from "../constants";
 import { checkHostMigration } from "./presence";
 import { closeVotingAndEliminate } from "./elimination";
 import {
   checkWinCondition,
   createGameOverSummary,
   abortGameToLobby,
+  stillSeated,
 } from "./win";
 
 export function handleTick(
@@ -16,32 +17,41 @@ export function handleTick(
 ): ReduceResult {
   const now = action.now ?? ctx.now;
 
-  // 1. Host migration check (runs even while paused per amendment 5)
-  let currentRoom = checkHostMigration(room, now);
+  // Host migration runs even while paused per amendment 5
+  const { state } = advancePhase(checkHostMigration(room, now), now);
 
-  // 2. Lobby disconnect grace: remove away players who disconnected >= 15s ago
-  if (currentRoom.phase === "LOBBY") {
-    const activeDeadline = LOBBY_DISCONNECT_GRACE_SECONDS * 1000;
-    const remainingPlayers = currentRoom.players.filter(
-      (p) =>
-        !(
-          p.presence === "away" &&
-          typeof p.disconnectedAt === "number" &&
-          now >= p.disconnectedAt + activeDeadline
-        )
-    );
-    currentRoom = {
-      ...currentRoom,
-      players: remainingPlayers,
-    };
-  }
+  // Released last, so a game that has just aborted to the lobby leaves no overdue deadline.
+  return { state: releaseAbsentSeats(state, now) };
+}
 
-  // 3. If paused, phase deadlines are frozen
+/** In the lobby, drops players who have been away for the whole grace period. */
+function releaseAbsentSeats(room: Room, now: number): Room {
+  if (room.phase !== "LOBBY") return room;
+  const graceMs = LOBBY_DISCONNECT_GRACE_SECONDS * 1000;
+  const expired = (p: Player) =>
+    p.presence === "away" &&
+    typeof p.disconnectedAt === "number" &&
+    now >= p.disconnectedAt + graceMs;
+
+  const released = room.players.filter(expired);
+  if (released.length === 0) return room;
+
+  const approved = released.filter((p) => p.status !== "pending").map((p) => p.tokenHash);
+  return {
+    ...room,
+    players: room.players.filter((p) => !expired(p)),
+    // Capped so a room that sees endless comings and goings cannot grow without limit.
+    approvedTokenHashes: [...(room.approvedTokenHashes ?? []), ...approved].slice(-2 * MAX_PLAYERS),
+  };
+}
+
+function advancePhase(currentRoom: Room, now: number): ReduceResult {
+  // If paused, phase deadlines are frozen
   if (currentRoom.paused !== null) {
     return { state: currentRoom };
   }
 
-  // 4. Phase transitions on timer expiry
+  // Phase transitions on timer expiry
   if (currentRoom.endsAt !== null && now >= currentRoom.endsAt) {
     if (currentRoom.phase === "ROLE_REVEAL") {
       return {
@@ -288,7 +298,7 @@ export function handleEndGame(
     };
   }
 
-  const resetPlayers = room.players.map((p) => ({
+  const resetPlayers = stillSeated(room.players).map((p) => ({
     ...p,
     status: p.status === "pending" ? ("pending" as const) : ("active" as const),
     role: undefined,

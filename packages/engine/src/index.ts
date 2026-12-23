@@ -1,6 +1,7 @@
 export * from "./constants";
 export * from "./types";
 export { reduce } from "./reduce";
+export { findSeat } from "./rules/lobby";
 export { viewFor } from "./view/view-for";
 export { createRoom, createDefaultSettings } from "./state/create-room";
 export { nextAlarm, nextAlarm as getNextAlarmTime } from "./rules/alarm";
@@ -16,6 +17,7 @@ export {
   createGameOverSummary,
   handlePlayAgain,
   abortGameToLobby,
+  stillSeated,
 } from "./rules/win";
 export {
   Phase,

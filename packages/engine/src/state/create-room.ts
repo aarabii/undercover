@@ -12,7 +12,7 @@ export function createDefaultSettings(overrides?: Partial<Settings>): Settings {
   return {
     undercoverCount: overrides?.undercoverCount ?? 1,
     mrWhiteCount: overrides?.mrWhiteCount ?? 0,
-    category: overrides?.category ?? "random",
+    categories: overrides?.categories ?? [],
     difficulty: overrides?.difficulty ?? "medium",
     showRoles: overrides?.showRoles ?? false,
     discussionSeconds: overrides?.discussionSeconds ?? DEFAULT_DISCUSSION_SECONDS,

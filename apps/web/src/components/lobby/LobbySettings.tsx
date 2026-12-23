@@ -1,74 +1,244 @@
-import type { Settings, Difficulty } from "@game/types";
-import { connection } from "@/lib/connection";
-import { Sliders, Eye, EyeOff, Clock, UserCheck, Shield } from "lucide-react";
+import { useId } from "react";
+import {
+  MIN_PLAYERS,
+  WORD_CATEGORIES,
+  type Difficulty,
+  type Settings,
+} from "@game/types";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Stepper } from "@/components/ui/stepper";
+import { Switch } from "@/components/ui/switch";
+import CategoryPicker from "@/components/lobby/CategoryPicker";
+import RatioBar from "@/components/lobby/RatioBar";
+import { countPairs, playerLimitBounds, roleLimit } from "@/components/lobby/limits";
+import { Clock, Lock, Pencil, ScrollText, Users } from "lucide-react";
 
 interface LobbySettingsProps {
   settings: Settings;
-  isHost: boolean;
+  /** Players with a seat, away or not. */
   playerCount: number;
+  /** Absent for guests, who only read the rules. */
+  onChange?: (patch: Partial<Settings>) => void;
+  editing: boolean;
+  onEditingChange: (editing: boolean) => void;
 }
 
-// Shared Suspect Balance Breakdown Bar for Host and Non-Host views
-function SuspectBalanceBar({
-  playerCount,
-  estimatedCivilians,
-  undercoverCount,
-  mrWhiteCount,
-}: {
-  playerCount: number;
-  estimatedCivilians: number;
-  undercoverCount: number;
-  mrWhiteCount: number;
-}) {
-  if (playerCount < 4) return null;
+const DIFFICULTIES: { value: Difficulty; label: string; hint: string }[] = [
+  { value: "easy", label: "Easy", hint: "Clearly different things. Good for a first game." },
+  { value: "medium", label: "Medium", hint: "Close relatives. Most clues fit both." },
+  { value: "hard", label: "Hard", hint: "Small differences. Choose your clues with care." },
+  { value: "expert", label: "Expert", hint: "Near twins, for groups that have played a lot." },
+  { value: "party", label: "Party", hint: "Loud, silly and a bit chaotic." },
+  { value: "mixed", label: "Mixed", hint: "Every level can come up." },
+];
+const DISCUSSION_STEPS = [60, 120, 180, 300];
+const VOTING_STEPS = [30, 60, 90, 120];
+const GUESS_STEPS = [15, 30, 45, 60, 90, 120];
+
+function duration(seconds: number) {
+  if (seconds < 120 && seconds % 60 !== 0) return `${seconds} s`;
+  const rest = seconds % 60;
+  return rest ? `${Math.floor(seconds / 60)} min ${rest} s` : `${seconds / 60} min`;
+}
+
+/** The steps on offer, plus the current value if it came from somewhere else. */
+function choices(steps: number[], current: number) {
+  const all = steps.includes(current) ? steps : [...steps, current].sort((a, b) => a - b);
+  return all.map((value) => ({ value, label: duration(value) }));
+}
+
+const categoryLabel = (id: string) => WORD_CATEGORIES.find((c) => c.id === id)?.label ?? id;
+
+const LABEL = "block text-xs font-black uppercase tracking-wider text-ink";
+const SELECT =
+  "h-11 w-full cursor-pointer rounded-base border-2 border-black bg-paper px-3 text-base font-bold text-ink shadow-brutal-sm focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black";
+
+function Summary({ settings, playerCount }: { settings: Settings; playerCount: number }) {
+  const difficulty = DIFFICULTIES.find((d) => d.value === settings.difficulty)!.label;
+  const categories = settings.categories.map(categoryLabel).join(", ");
 
   return (
-    <div className="p-3 bg-canvas-fade border-2 border-black rounded-base space-y-2">
-      <div className="flex items-center justify-between text-xs font-mono font-bold text-ink">
-        <span className="flex items-center gap-1.5">
-          <Shield className="size-3.5 text-ink-muted" /> SUSPECT RATIO
-        </span>
-        <span>{playerCount} Players Active</span>
+    <dl className="space-y-2.5 text-sm font-bold text-ink">
+      <div className="flex gap-2.5">
+        <dt>
+          <Users aria-hidden="true" className="mt-0.5 size-4" />
+          <span className="sr-only">Roles</span>
+        </dt>
+        <dd className="min-w-0 flex-1 space-y-2">
+          <p>
+            {settings.undercoverCount} Undercover, {settings.mrWhiteCount} Mr. White, up to{" "}
+            {settings.maxPlayers} players
+          </p>
+          {playerCount >= MIN_PLAYERS && (
+            <RatioBar players={playerCount} undercover={settings.undercoverCount} mrWhite={settings.mrWhiteCount} />
+          )}
+        </dd>
       </div>
-      <div className="flex h-6 w-full rounded-base border-2 border-black overflow-hidden bg-canvas shadow-brutal-sm">
-        {estimatedCivilians > 0 && (
-          <div
-            style={{ width: `${(estimatedCivilians / playerCount) * 100}%` }}
-            className="bg-lime-base border-r-2 border-black flex items-center justify-center text-[10px] font-mono font-black text-ink"
-            title={`Civilians: ${estimatedCivilians}`}
-          >
-            {estimatedCivilians} Civilians
-          </div>
-        )}
-        {undercoverCount > 0 && (
-          <div
-            style={{ width: `${(undercoverCount / playerCount) * 100}%` }}
-            className="bg-sky-base border-r-2 border-black flex items-center justify-center text-[10px] font-mono font-black text-ink"
-            title={`Undercover: ${undercoverCount}`}
-          >
-            {undercoverCount} Undercover
-          </div>
-        )}
-        {mrWhiteCount > 0 && (
-          <div
-            style={{ width: `${(mrWhiteCount / playerCount) * 100}%` }}
-            className="bg-paper flex items-center justify-center text-[10px] font-mono font-black text-ink"
-            title={`Mr. White: ${mrWhiteCount}`}
-          >
-            {mrWhiteCount} White
-          </div>
+      <div className="flex gap-2.5">
+        <dt>
+          <ScrollText aria-hidden="true" className="mt-0.5 size-4" />
+          <span className="sr-only">Words</span>
+        </dt>
+        <dd>
+          {difficulty} words{categories ? `: ${categories}` : ", any category"}
+        </dd>
+      </div>
+      <div className="flex gap-2.5">
+        <dt>
+          <Clock aria-hidden="true" className="mt-0.5 size-4" />
+          <span className="sr-only">Timers</span>
+        </dt>
+        <dd>
+          {duration(settings.discussionSeconds)} talk, {duration(settings.votingSeconds)} vote
+          {settings.mrWhiteCount > 0 && `, ${duration(settings.mrWhiteGuessSeconds)} last guess`}
+        </dd>
+      </div>
+      <div className="flex gap-2.5">
+        <dt>
+          <Lock aria-hidden="true" className="mt-0.5 size-4" />
+          <span className="sr-only">Privacy</span>
+        </dt>
+        <dd>
+          Roles {settings.showRoles ? "shown" : "hidden"} on cards.{" "}
+          {settings.requireApproval ? "New players need approval." : "Anyone with the code walks in."}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+function Editor({
+  settings,
+  playerCount,
+  onChange,
+}: {
+  settings: Settings;
+  playerCount: number;
+  onChange: (patch: Partial<Settings>) => void;
+}) {
+  const id = useId();
+  const roles = roleLimit(settings, playerCount);
+  const limit = playerLimitBounds(settings, playerCount);
+  const { undercoverCount, mrWhiteCount, maxPlayers } = settings;
+  // A value already past its limit still has to step down one at a time.
+  const maxUndercover = Math.max(undercoverCount, roles.max - mrWhiteCount);
+  const maxMrWhite = Math.max(mrWhiteCount, roles.max - undercoverCount);
+  const full = undercoverCount + mrWhiteCount >= roles.max;
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-3">
+        <Stepper
+          label="Undercover"
+          valueTestId="undercover-count"
+          value={undercoverCount}
+          min={1}
+          max={maxUndercover}
+          onChange={(value) => onChange({ undercoverCount: value })}
+          minReason={full ? undefined : "Someone has to lie."}
+        />
+        <Stepper
+          label="Mr. White"
+          valueTestId="mr-white-count"
+          value={mrWhiteCount}
+          min={0}
+          max={maxMrWhite}
+          onChange={(value) => onChange({ mrWhiteCount: value })}
+        />
+        {/* Below both, so that showing it never moves the button under your thumb. */}
+        <p aria-live="polite" className="text-xs font-medium text-ink-muted empty:hidden">
+          {full ? roles.reason : ""}
+        </p>
+        <Stepper
+          label="Player limit"
+          value={maxPlayers}
+          min={Math.min(maxPlayers, limit.min)}
+          max={limit.max}
+          onChange={(value) => onChange({ maxPlayers: value })}
+          minReason={limit.minReason}
+          maxReason={limit.maxReason}
+        />
+        {playerCount >= MIN_PLAYERS && (
+          <RatioBar players={playerCount} undercover={undercoverCount} mrWhite={mrWhiteCount} />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-ink-muted pt-0.5">
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-lime-base border border-black inline-block" /> Civilians ({estimatedCivilians})
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-sky-base border border-black inline-block" /> Undercover ({undercoverCount})
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="size-2 rounded-full bg-paper border border-dashed border-black inline-block" /> Mr. White ({mrWhiteCount})
-        </span>
+
+      <div className="space-y-1.5">
+        <span className={LABEL}>Word difficulty</span>
+        <SegmentedControl
+          label="Word difficulty"
+          options={DIFFICULTIES}
+          value={settings.difficulty}
+          onChange={(difficulty) => onChange({ difficulty })}
+          className="grid grid-cols-3"
+        />
+        <p aria-live="polite" className="text-xs font-medium text-ink-muted">
+          {DIFFICULTIES.find((d) => d.value === settings.difficulty)!.hint}
+        </p>
+      </div>
+
+      <div className="space-y-2">
+        <span className={LABEL}>Word categories</span>
+        <CategoryPicker chosen={settings.categories} onChange={(categories) => onChange({ categories })} />
+        <p aria-live="polite" className="text-xs font-medium text-ink-muted">
+          {countPairs(settings.categories, settings.difficulty)} word pairs fit. None comes back until you have had them all.
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        <span className={LABEL}>Discussion time</span>
+        <SegmentedControl
+          label="Discussion time"
+          options={choices(DISCUSSION_STEPS, settings.discussionSeconds)}
+          value={settings.discussionSeconds}
+          onChange={(discussionSeconds) => onChange({ discussionSeconds })}
+          className="[&>button]:px-1.5"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <span className={LABEL}>Voting time</span>
+        <SegmentedControl
+          label="Voting time"
+          options={choices(VOTING_STEPS, settings.votingSeconds)}
+          value={settings.votingSeconds}
+          onChange={(votingSeconds) => onChange({ votingSeconds })}
+          className="[&>button]:px-1.5"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor={`${id}-guess`} className={LABEL}>
+          Mr. White's guess time
+        </label>
+        <select
+          id={`${id}-guess`}
+          value={settings.mrWhiteGuessSeconds}
+          onChange={(event) => onChange({ mrWhiteGuessSeconds: Number(event.target.value) })}
+          className={SELECT}
+        >
+          {choices(GUESS_STEPS, settings.mrWhiteGuessSeconds).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="space-y-1 border-t-2 border-black pt-3">
+        <Switch
+          checked={settings.showRoles}
+          onCheckedChange={(showRoles) => onChange({ showRoles })}
+          label="Show roles on cards"
+          description="Each card says which side its owner is on."
+        />
+        <Switch
+          checked={settings.requireApproval}
+          onCheckedChange={(requireApproval) => onChange({ requireApproval })}
+          label="Approve new players"
+          description="Nobody gets in until you say so."
+        />
       </div>
     </div>
   );
@@ -76,251 +246,37 @@ function SuspectBalanceBar({
 
 export default function LobbySettings({
   settings,
-  isHost,
   playerCount,
+  onChange,
+  editing,
+  onEditingChange,
 }: LobbySettingsProps) {
-  const maxInfiltrators = Math.floor(Math.max(0, playerCount - 1) / 2);
-  const totalInfiltrators = settings.undercoverCount + settings.mrWhiteCount;
-  const estimatedCivilians = Math.max(0, playerCount - totalInfiltrators);
+  const open = editing && Boolean(onChange);
 
-  const handleUpdate = (patch: Partial<Settings>) => {
-    connection.hostUpdateSettings(patch);
-  };
-
-  if (!isHost) {
-    // Read-only view for non-hosts
-    return (
-      <div className="w-full bg-paper border-[3px] border-black rounded-base p-4 sm:p-5 shadow-brutal space-y-3.5 text-left">
-        <div className="flex items-center gap-2 border-b-2 border-black pb-2">
-          <Sliders className="size-4 text-ink" />
-          <span className="font-heading font-black text-xs uppercase tracking-wider text-ink">
-            House Rules
-          </span>
-        </div>
-
-        {/* Live Ratio Bar for Spectators/Non-Hosts */}
-        <SuspectBalanceBar
-          playerCount={playerCount}
-          estimatedCivilians={estimatedCivilians}
-          undercoverCount={settings.undercoverCount}
-          mrWhiteCount={settings.mrWhiteCount}
-        />
-
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="p-2.5 bg-canvas border-2 border-black rounded-base">
-            <span className="block text-[10px] font-mono font-bold text-ink-muted uppercase">Infiltrators</span>
-            <span className="font-black text-ink">
-              {settings.undercoverCount} Undercover, {settings.mrWhiteCount} Mr. White
-            </span>
-          </div>
-
-          <div className="p-2.5 bg-canvas border-2 border-black rounded-base">
-            <span className="block text-[10px] font-mono font-bold text-ink-muted uppercase">Difficulty</span>
-            <span className="font-black text-ink capitalize">{settings.difficulty}</span>
-          </div>
-
-          <div className="p-2.5 bg-canvas border-2 border-black rounded-base">
-            <span className="block text-[10px] font-mono font-bold text-ink-muted uppercase">Roles Reveal</span>
-            <span className="font-black text-ink">
-              {settings.showRoles ? "Roles Shown" : "Roles Hidden"}
-            </span>
-          </div>
-
-          <div className="p-2.5 bg-canvas border-2 border-black rounded-base">
-            <span className="block text-[10px] font-mono font-bold text-ink-muted uppercase">Timers</span>
-            <span className="font-black text-ink font-mono">
-              {Math.floor(settings.discussionSeconds / 60)}m discuss / {settings.votingSeconds}s vote
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // Editable controls for Room Host
   return (
-    <div className="w-full bg-paper border-[3px] border-black rounded-base p-4 sm:p-5 shadow-brutal space-y-4 text-left">
-      <div className="flex items-center justify-between border-b-2 border-black pb-2">
-        <div className="flex items-center gap-2">
-          <Sliders className="size-5 text-ink" />
-          <span className="font-heading font-black text-sm uppercase tracking-wider text-ink">
-            Game Rules (Host Controls)
-          </span>
-        </div>
-        {totalInfiltrators > maxInfiltrators && playerCount >= 4 && (
-          <span className="text-[11px] font-bold text-crimson-shade font-mono">
-            Max {maxInfiltrators} Infiltrators allowed
-          </span>
+    <section className="w-full space-y-3 rounded-base border-[3px] border-black bg-paper p-3 text-left shadow-brutal sm:p-4">
+      <div className="flex min-h-9 items-center justify-between gap-2 border-b-2 border-black pb-2">
+        <h2 className="font-heading text-sm font-black uppercase tracking-wider text-ink">House rules</h2>
+        {onChange && (
+          <Button
+            type="button"
+            variant="outline"
+            size="compact"
+            aria-expanded={open}
+            aria-label={open ? "Done editing house rules" : "Edit house rules"}
+            onClick={() => onEditingChange(!open)}
+            className="gap-1.5"
+          >
+            {!open && <Pencil aria-hidden="true" className="size-3.5" />}
+            {open ? "Done" : "Edit"}
+          </Button>
         )}
       </div>
-
-      {/* Suspect Ratio Breakdown Bar */}
-      <SuspectBalanceBar
-        playerCount={playerCount}
-        estimatedCivilians={estimatedCivilians}
-        undercoverCount={settings.undercoverCount}
-        mrWhiteCount={settings.mrWhiteCount}
-      />
-
-      <div className="space-y-4">
-        {/* Role Counts */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Undercover Stepper */}
-          <div
-            data-testid="undercover-stepper"
-            className="p-3 bg-canvas border-2 border-black rounded-base space-y-2 shadow-[2px_2px_0px_#000]"
-          >
-            <span className="block text-[11px] font-black uppercase text-ink font-mono">
-              Undercover
-            </span>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Decrease Undercover count"
-                disabled={settings.undercoverCount <= 1}
-                onClick={() =>
-                  handleUpdate({ undercoverCount: Math.max(1, settings.undercoverCount - 1) })
-                }
-                className="size-10 rounded-base border-2 border-black bg-paper hover:bg-canvas-fade disabled:opacity-30 font-black text-xl flex items-center justify-center cursor-pointer shadow-[1px_1px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 text-ink"
-              >
-                -
-              </button>
-              <span data-testid="undercover-count" className="font-mono text-2xl font-black text-ink">
-                {settings.undercoverCount}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase Undercover count"
-                onClick={() =>
-                  handleUpdate({ undercoverCount: settings.undercoverCount + 1 })
-                }
-                className="size-10 rounded-base border-2 border-black bg-paper hover:bg-canvas-fade font-black text-xl flex items-center justify-center cursor-pointer shadow-[1px_1px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 text-ink"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Mr. White Stepper */}
-          <div
-            data-testid="mr-white-stepper"
-            className="p-3 bg-canvas border-2 border-black rounded-base space-y-2 shadow-[2px_2px_0px_#000]"
-          >
-            <span className="block text-[11px] font-black uppercase text-ink font-mono">
-              Mr. White
-            </span>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Decrease Mr. White count"
-                disabled={settings.mrWhiteCount <= 0}
-                onClick={() =>
-                  handleUpdate({ mrWhiteCount: Math.max(0, settings.mrWhiteCount - 1) })
-                }
-                className="size-10 rounded-base border-2 border-black bg-paper hover:bg-canvas-fade disabled:opacity-30 font-black text-xl flex items-center justify-center cursor-pointer shadow-[1px_1px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 text-ink"
-              >
-                -
-              </button>
-              <span data-testid="mr-white-count" className="font-mono text-2xl font-black text-ink">
-                {settings.mrWhiteCount}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase Mr. White count"
-                onClick={() =>
-                  handleUpdate({ mrWhiteCount: settings.mrWhiteCount + 1 })
-                }
-                className="size-10 rounded-base border-2 border-black bg-paper hover:bg-canvas-fade font-black text-xl flex items-center justify-center cursor-pointer shadow-[1px_1px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 text-ink"
-              >
-                +
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Difficulty Selector */}
-        <div className="space-y-1.5">
-          <span className="block text-xs font-black uppercase tracking-wider text-ink font-mono">
-            Word Difficulty
-          </span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {(["easy", "medium", "hard", "expert", "party", "mixed"] as Difficulty[]).map((d) => {
-              const active = settings.difficulty === d;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => handleUpdate({ difficulty: d })}
-                  className={`py-2 text-xs font-black capitalize rounded-base border-2 border-black transition-all cursor-pointer ${
-                    active
-                      ? "bg-amber-base text-ink shadow-[2px_2px_0px_#000]"
-                      : "bg-paper text-ink hover:bg-canvas-fade"
-                  }`}
-                >
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Toggles: Show Roles & Approval */}
-        <div className="grid grid-cols-2 gap-2 pt-1">
-          <button
-            type="button"
-            onClick={() => handleUpdate({ showRoles: !settings.showRoles })}
-            className={`p-2.5 rounded-base border-2 border-black flex items-center justify-center gap-2 cursor-pointer transition-all ${
-              settings.showRoles
-                ? "bg-sky-tint text-ink shadow-[2px_2px_0px_#000]"
-                : "bg-paper text-ink hover:bg-canvas-fade shadow-[1px_1px_0px_#000]"
-            }`}
-          >
-            {settings.showRoles ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-            <span className="text-xs font-black uppercase">
-              {settings.showRoles ? "Roles Shown" : "Roles Hidden"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleUpdate({ requireApproval: !settings.requireApproval })}
-            className={`p-2.5 rounded-base border-2 border-black flex items-center justify-center gap-2 cursor-pointer transition-all ${
-              settings.requireApproval
-                ? "bg-lime-tint text-ink shadow-[2px_2px_0px_#000]"
-                : "bg-paper text-ink hover:bg-canvas-fade shadow-[1px_1px_0px_#000]"
-            }`}
-          >
-            <UserCheck className="size-4" />
-            <span className="text-xs font-black uppercase">
-              {settings.requireApproval ? "Bouncer Mode" : "Open Door"}
-            </span>
-          </button>
-        </div>
-
-        {/* Timers Stepper / Selector */}
-        <div className="p-3 bg-canvas border-2 border-black rounded-base space-y-2">
-          <div className="flex items-center gap-1.5 text-xs font-black uppercase text-ink font-mono">
-            <Clock className="size-4" />
-            <span>Interrogation Timer</span>
-          </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {[60, 120, 180, 300].map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => handleUpdate({ discussionSeconds: sec })}
-                className={`py-1.5 text-xs font-mono font-bold rounded-tight border border-black cursor-pointer ${
-                  settings.discussionSeconds === sec
-                    ? "bg-amber-base text-ink font-black shadow-[1px_1px_0px_#000]"
-                    : "bg-paper text-ink hover:bg-canvas-fade"
-                }`}
-              >
-                {sec / 60}m
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
+      {open ? (
+        <Editor settings={settings} playerCount={playerCount} onChange={onChange!} />
+      ) : (
+        <Summary settings={settings} playerCount={playerCount} />
+      )}
+    </section>
   );
 }

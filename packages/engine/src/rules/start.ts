@@ -83,37 +83,20 @@ export function handleStart(
     roles[j] = temp;
   }
 
-  // Word pair selection
-  let pair = ctx.words.getWordPair(
-    room.settings.category,
+  const pair = ctx.words.getWordPair(
+    room.settings.categories,
     room.settings.difficulty,
     room.usedPairIds,
     ctx.rng
-  );
-  let usedPairIds = room.usedPairIds;
-
-  if (!pair) {
-    // Pool exhausted, reset usedPairIds per spec §3.3
-    pair = ctx.words.getWordPair(
-      room.settings.category,
-      room.settings.difficulty,
-      [],
-      ctx.rng
-    );
-    usedPairIds = [];
-  }
-
-  if (!pair) {
-    pair = {
-      id: "fallback-pair-1",
-      category: "General",
-      difficulty: "medium",
-      a: "Sun",
-      b: "Moon",
-    };
-  }
-
-  usedPairIds = [...usedPairIds, pair.id];
+  ) ?? {
+    id: "fallback-pair-1",
+    category: "General",
+    difficulty: "medium" as const,
+    a: "Sun",
+    b: "Moon",
+  };
+  // Oldest first and each once, so the bank can tell which pairs were seen longest ago
+  const usedPairIds = [...room.usedPairIds.filter((id) => id !== pair.id), pair.id];
 
   // Random civilian/undercover flip so pair order never leaks
   const flip = ctx.rng() < 0.5;

@@ -1,14 +1,27 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { env, SELF, runInDurableObject, runDurableObjectAlarm, evictDurableObject } from "cloudflare:test";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { env, SELF, runInDurableObject, evictDurableObject } from "cloudflare:test";
 import type { Room } from "../../apps/server/src/index";
 import { nextAlarm, getNextAlarmTime } from "@game/engine";
 import { RoomStorage } from "../../apps/server/src/storage";
 import { MAX_MESSAGE_BYTES } from "../../apps/server/src/constants";
 import { hashToken } from "../../apps/server/src/utils";
 import type { ServerMessage, ClientMessage } from "@game/protocol";
+import { reserveCode, runNextAlarm } from "./support/game";
 
 describe("Undercover Server Shell (apps/server)", () => {
   const avatarFixture = { style: "bottts", seed: "test-seed" };
+
+  /** Real sockets survive hibernation, so fake ones must be there when the room wakes. */
+  const keepSockets = (room: Room) => {
+    room.getConnections = function* () {
+      for (const p of room.roomState?.players ?? []) {
+        yield { state: { playerId: p.id }, send() {}, close() {} } as any;
+      }
+    };
+  };
+
+  // runNextAlarm moves the clock.
+  afterEach(() => vi.useRealTimers());
 
   describe("1. Origin Check & CORS", () => {
     it("rejects unauthorized Origin on WebSocket handshake with 403 Forbidden", async () => {
@@ -149,6 +162,7 @@ describe("Undercover Server Shell (apps/server)", () => {
     });
 
     it("handles join, approve, decline, and waiting flow across players", async () => {
+      await reserveCode("FLOW01");
       const stub = env.Room.get(env.Room.idFromName("FLOW01"));
       await runInDurableObject(stub, async (room: Room) => {
         await room.onStart();
@@ -244,6 +258,7 @@ describe("Undercover Server Shell (apps/server)", () => {
     });
 
     it("handles reconnect with matching token without reissuing raw token", async () => {
+      await reserveCode("RECON1");
       const stub = env.Room.get(env.Room.idFromName("RECON1"));
       await runInDurableObject(stub, async (room: Room) => {
         await room.onStart();
@@ -306,6 +321,7 @@ describe("Undercover Server Shell (apps/server)", () => {
     });
 
     it("replaces older tab connection when second tab joins with same credentials", async () => {
+      await reserveCode("TAB001");
       const stub = env.Room.get(env.Room.idFromName("TAB001"));
       await runInDurableObject(stub, async (room: Room) => {
         await room.onStart();
@@ -375,6 +391,7 @@ describe("Undercover Server Shell (apps/server)", () => {
 
   describe("4. Alarms, Hibernation, and State Persistence", () => {
     it("survives simulated DO restart/hibernation across alarm phase transitions", async () => {
+      await reserveCode("ALARM1");
       const stub = env.Room.get(env.Room.idFromName("ALARM1"));
 
       // 1. Initialize room with 4 players and start game
@@ -427,7 +444,7 @@ describe("Undercover Server Shell (apps/server)", () => {
       await evictDurableObject(stub);
 
       // 3. Fast-forward alarm to transition ROLE_REVEAL -> DISCUSSION
-      const ran = await runDurableObjectAlarm(stub);
+      const ran = await runNextAlarm("ALARM1");
       expect(ran).toBe(true);
 
       // 4. Verify recovered state inside new DO instance
@@ -440,6 +457,7 @@ describe("Undercover Server Shell (apps/server)", () => {
     });
 
     it("purges storage on 30-min idle alarm", async () => {
+      await reserveCode("IDLE01");
       const stub = env.Room.get(env.Room.idFromName("IDLE01"));
 
       await runInDurableObject(stub, async (room: Room) => {
@@ -465,11 +483,11 @@ describe("Undercover Server Shell (apps/server)", () => {
       });
 
       // 1. Run 15s lobby disconnect grace alarm (removes away player from lobby roster)
-      const ranGrace = await runDurableObjectAlarm(stub);
+      const ranGrace = await runNextAlarm("IDLE01");
       expect(ranGrace).toBe(true);
 
       // 2. Run 30-minute idle cleanup alarm (purges abandoned empty room)
-      const ranCleanup = await runDurableObjectAlarm(stub);
+      const ranCleanup = await runNextAlarm("IDLE01");
       expect(ranCleanup).toBe(true);
 
       // Verify room state is cleaned up
@@ -574,6 +592,7 @@ describe("Undercover Server Shell (apps/server)", () => {
 
     describe("Fast-Path Client Heartbeats", () => {
       it("updates player lastActiveAt in memory without broadcasting views or writing to storage", async () => {
+        await reserveCode("HBEAT1");
         const stub = env.Room.get(env.Room.idFromName("HBEAT1"));
         await runInDurableObject(stub, async (room: Room) => {
           await room.onStart();
@@ -747,6 +766,7 @@ describe("Undercover Server Shell (apps/server)", () => {
 
     describe("WebSocket Hibernation Survival", () => {
       it("preserves settings mutations and player votes across DO hibernation eviction and verifies alarm sync recovery", async () => {
+        await reserveCode("HIBER1");
         const stub = env.Room.get(env.Room.idFromName("HIBER1"));
         let hostConn: any;
         let pConns: any[] = [];
@@ -783,6 +803,7 @@ describe("Undercover Server Shell (apps/server)", () => {
             }),
           );
           expect(room.roomState!.settings.discussionSeconds).toBe(120);
+          await room.flushIfDirty(); // a room sleeps only once everything is saved
         });
 
         // 2. Simulate DO hibernation/eviction
@@ -790,6 +811,7 @@ describe("Undercover Server Shell (apps/server)", () => {
 
         // 3. Wake DO and verify settings survived hibernation
         await runInDurableObject(stub, async (room: Room) => {
+          keepSockets(room);
           await room.onStart();
           expect(room.roomState).not.toBeNull();
           expect(room.roomState!.settings.discussionSeconds).toBe(120);
@@ -843,13 +865,14 @@ describe("Undercover Server Shell (apps/server)", () => {
         });
 
         // 4. Fast-forward alarm to transition ROLE_REVEAL -> DISCUSSION
-        const ranAlarm = await runDurableObjectAlarm(stub);
+        const ranAlarm = await runNextAlarm("HIBER1");
         expect(ranAlarm).toBe(true);
 
         // 5. Wake DO, skip to VOTING, and have a player cast a vote
         let votedPlayerId = "";
         let targetPlayerId = "";
         await runInDurableObject(stub, async (room: Room) => {
+          keepSockets(room);
           await room.onStart();
           expect(room.roomState!.phase).toBe("DISCUSSION");
 
@@ -891,6 +914,7 @@ describe("Undercover Server Shell (apps/server)", () => {
             }),
           );
           expect(room.roomState!.game?.votes[votedPlayerId]).toBe(targetPlayerId);
+          await room.flushIfDirty();
         });
 
         // 6. Simulate DO hibernation/eviction again
@@ -898,6 +922,7 @@ describe("Undercover Server Shell (apps/server)", () => {
 
         // 7. Wake DO, verify vote preserved across hibernation, and test alarm fallback
         await runInDurableObject(stub, async (room: Room) => {
+          keepSockets(room);
           await room.onStart();
           expect(room.roomState).not.toBeNull();
           expect(room.roomState!.phase).toBe("VOTING");

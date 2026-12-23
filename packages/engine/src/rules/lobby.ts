@@ -1,5 +1,6 @@
 import type { Room, Player } from "@game/types";
 import type { Action, EngineContext, ReduceResult, EngineEffect } from "../types";
+import { LOBBY_DISCONNECT_GRACE_SECONDS, MAX_PENDING_PLAYERS } from "../constants";
 import { generateUniqueName } from "../state/sanitize";
 import { validateSettingsPatch } from "./settings";
 import {
@@ -9,38 +10,36 @@ import {
 } from "./win";
 import { closeVotingAndEliminate } from "./elimination";
 
+/**
+ * The seat a token owns. The token is the identity: playerId only picks between seats
+ * sharing one (rooms saved by earlier versions can hold duplicates).
+ */
+export function findSeat(players: Player[], tokenHash: string, playerId?: string): Player | undefined {
+  return (
+    players.find((p) => p.id === playerId && p.tokenHash === tokenHash) ??
+    players.find((p) => p.tokenHash === tokenHash)
+  );
+}
+
 export function handleHello(
   room: Room,
   action: Extract<Action, { type: "hello" }>,
   ctx: EngineContext
 ): ReduceResult {
+  // No effects: action.playerId is whatever the sender claims, so it may name someone else.
   if (room.bannedTokenHashes.includes(action.tokenHash)) {
-    const targetId = action.playerId ?? "anon";
     return {
       state: room,
       error: { code: "BANNED", message: "You are banned from this room" },
-      effects: [
-        {
-          type: "send",
-          to: targetId,
-          message: { type: "declined", payload: { reason: "Banned from room" } },
-        },
-        { type: "close", playerId: targetId, reason: "banned" },
-      ],
     };
   }
 
-  // Check for reconnecting player (by matching tokenHash, prioritizing matching playerId)
-  const existingIndex = room.players.findIndex(
-    (p) =>
-      (action.playerId && p.id === action.playerId && p.tokenHash === action.tokenHash) ||
-      (!action.playerId && p.tokenHash === action.tokenHash)
-  );
+  // A returning player, whatever playerId their browser remembers
+  const existing = findSeat(room.players, action.tokenHash, action.playerId);
 
-  if (existingIndex !== -1) {
-    const existing = room.players[existingIndex];
-    const updatedPlayers = room.players.map((p, idx) =>
-      idx === existingIndex
+  if (existing) {
+    const updatedPlayers = room.players.map((p) =>
+      p === existing
         ? {
             ...p,
             presence: "online" as const,
@@ -59,16 +58,14 @@ export function handleHello(
     }
 
     return {
-      state: {
-        ...room,
-        players: updatedPlayers,
-      },
+      state: fillEmptyHostSeat({ ...room, players: updatedPlayers }, existing.id),
       effects,
     };
   }
 
-  // New player joining
-  if (room.locked) {
+  // New to the roster: a stranger, or an approved player whose seat timed out
+  const approved = room.approvedTokenHashes?.includes(action.tokenHash) ?? false;
+  if (room.locked && !approved) {
     return {
       state: room,
       error: { code: "ROOM_LOCKED", message: "Room is locked" },
@@ -83,14 +80,26 @@ export function handleHello(
     };
   }
 
-  const newPlayerId = ctx.newId();
-  const existingNames = room.players.map((p) => p.name);
-  const uniqueName = generateUniqueName(action.payload.profile.name, existingNames);
-
   let initialStatus: Player["status"] = "pending";
-  if (!room.settings.requireApproval) {
+  if (approved || !room.settings.requireApproval) {
     initialStatus = room.phase === "LOBBY" ? "active" : "waiting";
   }
+
+  // Requests from people who have gone again make room for new ones
+  const roster = room.players.filter((p) => p.status !== "pending" || !isLongGone(p, ctx.now));
+  if (
+    initialStatus === "pending" &&
+    roster.filter((p) => p.status === "pending").length >= MAX_PENDING_PLAYERS
+  ) {
+    return {
+      state: room,
+      error: { code: "ROOM_FULL", message: "Too many people are waiting to join" },
+    };
+  }
+
+  const newPlayerId = ctx.newId();
+  const existingNames = roster.map((p) => p.name);
+  const uniqueName = generateUniqueName(action.payload.profile.name, existingNames);
 
   const newPlayer: Player = {
     id: newPlayerId,
@@ -104,11 +113,31 @@ export function handleHello(
   };
 
   return {
-    state: {
-      ...room,
-      players: [...room.players, newPlayer],
-    },
+    state: fillEmptyHostSeat(
+      {
+        ...room,
+        players: [...roster, newPlayer],
+        ...(approved && {
+          approvedTokenHashes: room.approvedTokenHashes!.filter((h) => h !== action.tokenHash),
+        }),
+      },
+      newPlayerId
+    ),
   };
+}
+
+function isLongGone(player: Player, now: number): boolean {
+  return (
+    player.presence === "away" &&
+    now >= (player.disconnectedAt ?? 0) + LOBBY_DISCONNECT_GRACE_SECONDS * 1000
+  );
+}
+
+/** If the host's seat has gone, the next admitted player to arrive takes the role. */
+function fillEmptyHostSeat(room: Room, playerId: string): Room {
+  if (room.players.some((p) => p.id === room.hostId)) return room;
+  const arrival = room.players.find((p) => p.id === playerId);
+  return arrival && arrival.status !== "pending" ? { ...room, hostId: playerId } : room;
 }
 
 export function handleApprove(

@@ -14,10 +14,71 @@ export interface PatchRelease {
 
 export const PATCH_NOTES: PatchRelease[] = [
   {
+    version: "v1.3.0",
+    date: "December 2026",
+    title: "Reliability, Reconnecting & Mobile Overhaul",
+    isLatest: true,
+    summary:
+      "A major stability, security, and mobile UX update: seamless room rejoining, multi-category word selection with 840 unique word pairs, redesigned phone and desktop layouts, leaner database writes, and stronger room protection.",
+    items: [
+      {
+        type: "new",
+        text: "Lobby controls for player limit, voting time, and Mr. White's guess time, plus multi-category word selection with live pair counts and difficulty descriptions.",
+      },
+      {
+        type: "new",
+        text: "Seamless rejoining via /r/CODE — reloading or reopening the link puts you straight back in your seat, with a Reconnecting bar, Reload button, and \"Play Here Instead\" when a seat moves to another window.",
+      },
+      {
+        type: "new",
+        text: "Hosts can approve late-joining friends during an active game, and confirmation prompts now guard ending a game, leaving a room, or kicking a player.",
+      },
+      {
+        type: "new",
+        text: "Clearer round feedback (discussion instructions, wrong Mr. White guess alerts, and role/result summaries at game over), screen wake lock during play, home screen icons, and a web app manifest.",
+      },
+      {
+        type: "improved",
+        text: "Redesigned lobby and in-game layouts for phones and wide screens so Start Game, host controls, and the full suspect list fit comfortably without scrolling.",
+      },
+      {
+        type: "improved",
+        text: "Expanded word bank to 840 unique pairs (1,680 distinct words) organized by category, rotating through every matching pair before repeating.",
+      },
+      {
+        type: "improved",
+        text: "Batched vote and settings saves cut database writes by about a third in typical games (and over half in 20-player rooms), while self-hosted fonts and lazy avatar loading cut /play JavaScript from ~440 KB to ~200 KB gzipped.",
+      },
+      {
+        type: "improved",
+        text: "Lobby players who drop for more than 15 seconds can rejoin without re-approval (kicked players stay out), and reserved room codes now last 2 hours.",
+      },
+      {
+        type: "fixed",
+        text: "Fixed runaway alarm loops, ghost online players after server restarts, wasted writes on no-op messages, double-tap timer skips, and silent vote drops when an accused player left.",
+      },
+      {
+        type: "fixed",
+        text: "Fixed phones switching networks being marked away mid-game, frozen screens on save failures, lost votes while reconnecting, host reloads creating new rooms, locked rooms blocking returning players, and blocked Google Fonts.",
+      },
+      {
+        type: "fixed",
+        text: "Fixed short-phone join button cutoff, oversized pinned bars with large text, and keyboard focus jumps after handling join requests.",
+      },
+      {
+        type: "security",
+        text: "Added TURNSTILE_ENFORCE support with the real Turnstile widget, stricter code-reservation ownership, server-assigned player IDs, reconnect-token-only seating, and rate limits for sockets, lookups, unverified room creation, and database writes.",
+      },
+      {
+        type: "security",
+        text: "Capped pending join requests at 20, stopped kicked players from disconnecting others or rejoining via link, and permanently released seats when leaving during a game.",
+      },
+    ],
+  },
+  {
     version: "v1.2.0",
     date: "October 2026",
     title: "Classified Dossier UI & Edge Architecture",
-    isLatest: true,
     summary:
       "A massive visual, tactical, and infrastructure overhaul: full Classified Dossier Neo-Brutalist design system, universal navigation headers & footers, interactive secret dossier flip cards, edge WebSocket heartbeat offloading, lazy SQLite writes, and 10-second hibernation resilience.",
     items: [

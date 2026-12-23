@@ -25,6 +25,8 @@ export interface Room {
   hostId: string;
   locked: boolean;
   bannedTokenHashes: string[];
+  /** Admitted players whose seat timed out in the lobby: they return without new approval. */
+  approvedTokenHashes?: string[];
   settings: Settings;
   players: Player[];
   phase: Phase;

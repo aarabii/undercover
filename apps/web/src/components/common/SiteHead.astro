@@ -1,0 +1,47 @@
+---
+import { Font } from "astro:assets";
+
+interface Props {
+  title: string;
+  description?: string;
+  ogTitle: string;
+  ogDescription: string;
+  twitterTitle?: string;
+  noindex?: boolean;
+}
+
+const { title, description, ogTitle, ogDescription, twitterTitle = ogTitle, noindex = false } = Astro.props;
+const ogImageUrl = new URL("/og-image.jpg", Astro.site ?? "http://localhost:4321").toString();
+const ogImageAlt = "Undercover: one of you is lying. A social deduction word game for groups and calls.";
+---
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="generator" content={Astro.generator} />
+  {noindex && <meta name="robots" content="noindex, follow" />}
+  <title>{title}</title>
+  {description && <meta name="description" content={description} />}
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#FAF6EE" />
+
+  <meta property="og:title" content={ogTitle} />
+  <meta property="og:description" content={ogDescription} />
+  <meta property="og:image" content={ogImageUrl} />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content={ogImageAlt} />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={twitterTitle} />
+  <meta name="twitter:description" content={ogDescription} />
+  <meta name="twitter:image" content={ogImageUrl} />
+  <meta name="twitter:image:alt" content={ogImageAlt} />
+
+  <Font cssVariable="--ff-archivo-black" preload />
+  <Font cssVariable="--ff-public-sans" preload />
+  <Font cssVariable="--ff-plex-mono" />
+</head>

@@ -1,6 +1,7 @@
 export const MIN_PLAYERS = 4 as const;
 export const MAX_PLAYERS = 20 as const;
 export const DEFAULT_MAX_PLAYERS = 12 as const;
+export const MAX_PENDING_PLAYERS = 20 as const;
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" as const;
 export const ROOM_CODE_LENGTH = 6 as const;
 export const MAX_NAME_LENGTH = 16 as const;

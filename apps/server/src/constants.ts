@@ -1,3 +1,10 @@
 export const MAX_MESSAGE_BYTES = 2048; // 2 KB size limit per Spec §6.3
 export const IDLE_CLEANUP_MS = 30 * 60 * 1000; // 30 min per Spec §4.1
-export const RESERVED_CODE_EXPIRY_MS = 10 * 60 * 1000; // 10 min per Spec §4.1
+export const RESERVED_CODE_EXPIRY_MS = 2 * 60 * 60 * 1000; // time for a slow host to get in
+export const ALARM_EARLY_TOLERANCE_MS = 1000; // clocks differ slightly
+export const MESSAGE_BURST = 60; // one socket's allowance, refilled one a second
+export const SAVE_RETRY_MS = 5000; // shorter than the idle time before hibernation
+export const RETURN_GRACE_MS = 15_000; // least time left in a vote after a restart
+export const WRITE_BURST = 100; // rows one room may write at once, more than a fast game of 20 needs
+export const WRITE_REFILL_MS = 10_000; // and one more this often, so a flood costs the site little
+export const SAVE_DELAY_MS = 10_000; // votes and settings wait this long, so that many become one row

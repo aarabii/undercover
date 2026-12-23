@@ -318,7 +318,7 @@ describe("ServerMessageSchema (6 server messages)", () => {
           settings: {
             undercoverCount: 1,
             mrWhiteCount: 1,
-            category: "random",
+            categories: [],
             difficulty: "medium",
             showRoles: false,
             discussionSeconds: 180,
@@ -482,7 +482,7 @@ describe("Pending and Waiting Status Handling (Spec §5.1, §9.3, §9.5)", () =>
       settings: {
         undercoverCount: 1,
         mrWhiteCount: 1,
-        category: "random",
+        categories: [],
         difficulty: "medium",
         showRoles: false,
         discussionSeconds: 180,
