@@ -1,4 +1,4 @@
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import react from '@astrojs/react';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -18,10 +18,29 @@ if (rawSiteUrl) {
   }
 }
 
+// Downloaded at build time and served from our own origin: the content
+// security policy blocks third-party font hosts.
+const googleFont = (name, cssVariable, weights, fallbacks) => ({
+  provider: fontProviders.google(),
+  name,
+  cssVariable,
+  weights,
+  styles: ['normal'],
+  subsets: ['latin'],
+  fallbacks,
+});
+
 // https://astro.build/config
 export default defineConfig({
   output: 'static',
+  // It floats over the bottom of the page, where the game keeps its main buttons.
+  devToolbar: { enabled: false },
   site: siteUrl,
+  fonts: [
+    googleFont('Archivo Black', '--ff-archivo-black', [400], ['system-ui', 'sans-serif']),
+    googleFont('Public Sans', '--ff-public-sans', [400, 700, 900], ['system-ui', 'sans-serif']),
+    googleFont('IBM Plex Mono', '--ff-plex-mono', [500, 700], ['Menlo', 'Consolas', 'monospace']),
+  ],
   integrations: [
     react(),
     sitemap({
@@ -29,6 +48,8 @@ export default defineConfig({
     }),
   ],
   vite: {
+    // Lets a test build run beside a dev server without rewriting its dependency cache.
+    cacheDir: process.env.VITE_CACHE_DIR || undefined,
     plugins: [
       tailwindcss(),
       {

@@ -42,17 +42,17 @@ All timers use absolute server timestamps (`endsAt`); clients render the countdo
 | Phase / Event          | Default Duration | Host Configurable  |
 | :--------------------- | :--------------: | :----------------: |
 | Role Reveal            |       10 s       |         No         |
-| Discussion             |     3:00 min     | Yes (0:30 – 10:00) |
-| Voting                 |     1:00 min     | Yes (0:20 – 3:00)  |
+| Discussion             |     3:00 min     | Yes (0:10 – 10:00) |
+| Voting                 |     1:00 min     | Yes (0:10 – 5:00)  |
 | Elimination Screen     |       6 s        |         No         |
-| Mr. White Guess        |       30 s       | Yes (0:15 – 1:00)  |
+| Mr. White Guess        |       30 s       | Yes (0:10 – 2:00)  |
 | Lobby Disconnect Grace |       15 s       |         No         |
 | Host Migration Delay   |       15 s       |         No         |
 | Idle Room Cleanup      |      30 min      |         No         |
 
 ## Mr. White Final Guess Normalization
 
-When Mr. White is eliminated, the server checks their guess against the civilian word through a forgiving pipeline: lowercase/trim/strip-diacritics → strip punctuation and leading articles → normalize simple plurals → check curated aliases (`accept[]`) → allow Levenshtein distance ≤ 1 for words of 5+ characters.
+When Mr. White is eliminated, the guess must match the civilian word exactly after normalising case, accents, punctuation and a leading article ("The Café!" matches "cafe"). Plurals, near misses and typos do not count.
 
 ## Related Documentation
 

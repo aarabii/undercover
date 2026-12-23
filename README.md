@@ -53,7 +53,7 @@ Built as a Bun TypeScript monorepo with an Astro 7 and React 19 client (Zustand,
 ## Testing
 
 ```bash
-bun run test              # Unit & simulation tests (engine, protocol, words)
+bun run test              # Unit & simulation tests (engine, protocol, words, web)
 bun run test:server       # Cloudflare Workers integration tests (workerd + SQLite)
 bun run test:e2e          # Playwright multi-player end-to-end tests
 bun run test:all          # All test suites in sequence

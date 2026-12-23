@@ -1,159 +1,106 @@
-import type { RoomView } from "@game/types";
-import { connection } from "@/lib/connection";
+import type { RoomView, WinReason } from "@game/types";
 import AvatarTile from "@/components/common/AvatarTile";
-import { Button } from "@/components/ui/button";
-import { Trophy, RotateCcw, LogOut } from "lucide-react";
+import RoomScreen from "@/components/common/RoomScreen";
+import HostBar from "@/components/game/HostBar";
+import { LiveMessage } from "@/components/ui/live-message";
+import { Trophy } from "lucide-react";
 
-interface GameOverScreenProps {
-  roomView: RoomView;
-}
+const WIN_REASONS: Record<WinReason, string> = {
+  ALL_INFILTRATORS_ELIMINATED: "All infiltrators were eliminated! Peer pressure works. Respect.",
+  INFILTRATORS_EQUAL_OR_GREATER:
+    "Infiltrators survived to equal or outnumber the civilians! They walked so calmly through that interrogation you'd think they were innocent. They were not.",
+  MR_WHITE_GUESSED: "Mr. White correctly guessed the civilian secret word! Absolute highway robbery on the final buzzer.",
+};
 
-export default function GameOverScreen({ roomView }: GameOverScreenProps) {
+const ROLES = {
+  CIVILIAN: { label: "Civilian", colour: "bg-lime-base" },
+  UNDERCOVER: { label: "Undercover", colour: "bg-sky-base" },
+  MR_WHITE: { label: "Mr. White", colour: "bg-paper border-dashed" },
+};
+
+const CARD = "w-full rounded-base border-[3px] border-black bg-paper p-3 shadow-brutal sm:p-5";
+
+export default function GameOverScreen({ roomView }: { roomView: RoomView }) {
   const summary = roomView.gameOver;
-  const isHost = roomView.players.find((p) => p.id === roomView.me.id)?.isHost ?? false;
-
   if (!summary) return null;
 
   const civiliansWon = summary.winner === "CIVILIANS";
-
-  let winReasonText = "Victory achieved!";
-  switch (summary.reason) {
-    case "ALL_INFILTRATORS_ELIMINATED":
-      winReasonText = "All infiltrators were eliminated! The undercover cracked under 4 minutes of peer pressure. Respect.";
-      break;
-    case "INFILTRATORS_EQUAL_OR_GREATER":
-      winReasonText = "Infiltrators survived to equal or outnumber the civilians! The undercover walked so calmly through that interrogation you'd think they were innocent. They were not.";
-      break;
-    case "MR_WHITE_GUESSED":
-      winReasonText = "Mr. White correctly guessed the civilian secret word! Absolute highway robbery on the final buzzer.";
-      break;
-  }
+  const winner = civiliansWon ? "Civilians Win" : "Infiltrators Win";
+  // Spectators had no part in this one.
+  const played = roomView.players.filter((p) => summary.playerRoles[p.id]);
+  const mine = summary.playerRoles[roomView.me.id]?.role;
+  const verdict =
+    mine &&
+    `You were ${{ CIVILIAN: "a Civilian", UNDERCOVER: "the Undercover", MR_WHITE: "Mr. White" }[mine]}. You ${
+      (mine === "CIVILIAN") === civiliansWon ? "won" : "lost"
+    }.`;
+  // Long words get the full width, or they break in the middle.
+  const longWords = [summary.civilianWord, summary.undercoverWord].some((w) => w.split(/[\s-]/).some((part) => part.length > 9));
 
   return (
-    <div className="w-full max-w-xl mx-auto space-y-6 text-center font-para pb-8 animate-in fade-in duration-300">
-      {/* 1. Loud Full-Bleed Winner Banner per Design System §5.2 */}
+    // From lg the roster gets its own column, so who was who is visible without scrolling.
+    <RoomScreen className="text-center lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:items-start lg:gap-x-6">
       <div
-        className={`w-full py-5 px-4 border-[3px] border-black rounded-none shadow-[6px_6px_0px_#000] space-y-1.5 ${
-          civiliansWon ? "bg-lime-base" : "bg-sky-base"
-        }`}
+        data-testid="phase-bar"
+        data-phase={roomView.phase}
+        className={`-mx-4 -mt-4 space-y-1 border-b-[3px] border-black px-4 py-4 sm:mx-0 sm:mt-0 sm:border-[3px] lg:col-start-1 lg:row-start-1 ${civiliansWon ? "bg-lime-base" : "bg-sky-base"}`}
       >
-        <div className="flex items-center justify-center gap-2">
-          <Trophy className="size-8 text-ink fill-amber-base" />
-          <h1 className="font-heading font-black text-3xl sm:text-4xl uppercase tracking-wider text-ink">
-            {civiliansWon ? "Civilians Win" : "Infiltrators Win"}
-          </h1>
+        <div className="flex animate-in items-center justify-center gap-2 zoom-in-125 duration-200">
+          <Trophy aria-hidden="true" className="size-7 shrink-0 fill-amber-base text-ink" />
+          <h1 className="font-heading text-2xl font-black text-ink uppercase sm:text-4xl lg:text-2xl">{winner}</h1>
         </div>
-        <p className="font-bold text-sm text-ink max-w-md mx-auto">
-          {winReasonText}
-        </p>
+        {verdict && <p className="font-heading text-base font-black text-ink">{verdict}</p>}
+        <p className="mx-auto max-w-md text-sm font-bold text-ink">{WIN_REASONS[summary.reason]}</p>
+        {/* Worded differently from the heading, so the result is on screen only once. */}
+        <LiveMessage message={`Game over. The ${civiliansWon ? "civilians" : "infiltrators"} won.${verdict ? ` ${verdict}` : ""}`} />
       </div>
 
-      {/* 2. Word Pair Comparison Reveal */}
-      <div className="bg-paper border-[3px] border-black rounded-base p-5 shadow-brutal space-y-3">
-        <span className="block text-xs font-black uppercase tracking-wider text-ink font-mono">
-          THE EVIDENCE
-        </span>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3 bg-lime-fade border-2 border-black rounded-base shadow-[2px_2px_0px_#000] min-w-0">
-            <span className="block text-[10px] sm:text-[11px] font-black uppercase text-ink font-mono">
-              Civilian Word
-            </span>
-            <span className="font-heading font-black text-lg sm:text-xl text-ink select-all break-words [overflow-wrap:anywhere]">
-              {summary.civilianWord}
-            </span>
-          </div>
-
-          <div className="p-3 bg-sky-fade border-2 border-black rounded-base shadow-[2px_2px_0px_#000] min-w-0">
-            <span className="block text-[10px] sm:text-[11px] font-black uppercase text-ink font-mono">
-              Undercover Word
-            </span>
-            <span className="font-heading font-black text-lg sm:text-xl text-ink select-all break-words [overflow-wrap:anywhere]">
-              {summary.undercoverWord}
-            </span>
-          </div>
+      <div className={`${CARD} lg:col-start-1 lg:row-start-2`}>
+        <h2 className="mb-2 font-heading text-sm font-black text-ink uppercase">The Evidence</h2>
+        <div className={`grid gap-3 ${longWords ? "grid-cols-1" : "grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))]"}`}>
+          {[
+            ["Civilian Word", summary.civilianWord, "bg-lime-fade"],
+            ["Undercover Word", summary.undercoverWord, "bg-sky-fade"],
+          ].map(([label, word, colour]) => (
+            <div key={label} className={`min-w-0 rounded-base border-2 border-black p-2 ${colour}`}>
+              <span className="block text-xs font-bold text-ink">{label}</span>
+              <span className="font-heading text-lg font-black text-ink select-all [overflow-wrap:anywhere]">{word}</span>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 3. Everyone's Revealed Role and Word */}
-      <div className="bg-paper border-[3px] border-black rounded-base p-5 shadow-brutal space-y-4">
-        <span className="block text-xs font-black uppercase tracking-wider text-ink text-left font-mono">
-          ROSTER & TRUE ROLES
-        </span>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {roomView.players.map((player) => {
-            const roleInfo = summary.playerRoles[player.id];
-            const isCivilian = roleInfo?.role === "CIVILIAN";
-            const isUndercover = roleInfo?.role === "UNDERCOVER";
-            const isMrWhite = roleInfo?.role === "MR_WHITE";
-
+      <div className={`${CARD} lg:col-start-2 lg:row-span-4 lg:row-start-1`}>
+        <h2 className="mb-2 text-left font-heading text-sm font-black text-ink uppercase">Roster & True Roles</h2>
+        <ul
+          className={`grid gap-2 ${longWords ? "grid-cols-[repeat(auto-fill,minmax(min(8rem,100%),1fr))]" : "grid-cols-[repeat(auto-fill,minmax(min(5.5rem,100%),1fr))]"}`}
+        >
+          {played.map((player) => {
+            const { role, word } = summary.playerRoles[player.id];
             return (
-              <div
-                key={player.id}
-                className="flex flex-col items-center p-3 bg-canvas border-2 border-black rounded-base shadow-[2px_2px_0px_#000] space-y-1.5 min-w-0"
-              >
+              <li key={player.id} className="flex min-w-0 flex-col items-center gap-1 rounded-base border-2 border-black bg-canvas px-0.5 py-1.5">
                 <AvatarTile
                   avatar={player.avatar}
                   name={player.name}
                   isHost={player.isHost}
                   isMe={player.id === roomView.me.id}
-                  size="sm"
+                  size="md"
                 />
-                <span
-                  className={`px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-tight border border-black ${
-                    isCivilian
-                      ? "bg-lime-base text-ink"
-                      : isUndercover
-                      ? "bg-sky-base text-ink"
-                      : "bg-paper text-ink border-dashed"
-                  }`}
-                >
-                  {isMrWhite ? "Mr. White" : roleInfo?.role}
+                <span className={`rounded-tight border border-black px-1 text-xs font-bold whitespace-nowrap text-ink ${ROLES[role].colour}`}>
+                  {ROLES[role].label}
                 </span>
-                {roleInfo?.word && (
-                  <span className="text-xs font-mono font-bold text-ink-muted truncate max-w-full">
-                    "{roleInfo.word}"
+                {word && (
+                  <span className="max-w-full text-center font-mono text-xs font-bold text-ink-muted [overflow-wrap:anywhere]">
+                    "{word}"
                   </span>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </div>
 
-      {/* 4. Host Controls: Play Again */}
-      <div className="space-y-3 pt-2">
-        {isHost ? (
-          <Button
-            type="button"
-            size="lg"
-            variant="primary"
-            onClick={() => connection.hostPlayAgain()}
-            className="w-full flex items-center justify-center gap-2"
-          >
-            <RotateCcw className="size-5" />
-            <span>Play Again</span>
-          </Button>
-        ) : (
-          <div className="p-4 bg-amber-fade border-[3px] border-black rounded-base font-bold text-sm text-ink shadow-brutal-sm">
-            Waiting for the host to hit rematch and ruin more friendships.
-          </div>
-        )}
-
-        <div>
-          <Button
-            type="button"
-            variant="subtleDanger"
-            size="sm"
-            onClick={() => connection.leave()}
-            className="mx-auto flex items-center gap-1.5"
-          >
-            <LogOut className="size-3.5" />
-            <span>Exit to Main Menu</span>
-          </Button>
-        </div>
-      </div>
-    </div>
+      <HostBar roomView={roomView} className="lg:col-start-1 lg:row-start-3" />
+    </RoomScreen>
   );
 }

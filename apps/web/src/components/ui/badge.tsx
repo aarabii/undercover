@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn, cva, type VariantProps } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-base border-2 border-black px-2.5 py-0.5 text-xs font-black uppercase tracking-wider transition-colors shadow-brutal-sm",
+  "inline-flex items-center rounded-base border-2 border-black px-2.5 py-0.5 text-xs font-black uppercase tracking-wider shadow-brutal-sm",
   {
     variants: {
       variant: {
@@ -22,11 +22,12 @@ const badgeVariants = cva(
   }
 );
 
-export type BadgeProps = React.HTMLAttributes<HTMLDivElement> &
+export type BadgeProps = React.HTMLAttributes<HTMLSpanElement> &
   VariantProps<typeof badgeVariants>;
 
 function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
+  // A span, so a badge is valid inside buttons, headings and paragraphs.
+  return <span className={cn(badgeVariants({ variant }), className)} {...props} />;
 }
 
 export { Badge, badgeVariants };

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Set by lib/pinnedBars.ts when the pinned bars would take too much of the screen. */
+@custom-variant loose-bars (html[data-loose-bars] &);
+
 @theme {
   /* Surfaces & Ink */
   --color-border: #000000;
@@ -53,6 +56,14 @@
   --color-mint-tint: #6EE7B7;
   --color-mint-fade: #D1FAE5;
 
+  /* Text colours: 4.5:1 or better on white, canvas and every fade. The bright ones are for fills. */
+  --color-crimson-ink: #B3261E;
+  --color-mint-ink: #047857;
+  --color-lime-ink: #3F6212;
+  --color-sky-ink: #0369A1;
+  --color-amber-ink: #8A5A00;
+  --color-rose-ink: #BE185D;
+
   /* Semantic Aliases for Components */
   --color-primary: #FFC700;
   --color-primary-foreground: #000000;
@@ -88,10 +99,10 @@
   --shadow-brutal-mint: 4px 4px 0px 0px #10B981;
 
   /* Typography */
-  --font-display: "Archivo Black", sans-serif;
-  --font-heading: "Archivo Black", Inter, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-para: "Public Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "IBM Plex Mono", Menlo, Monaco, Consolas, monospace;
+  --font-display: var(--ff-archivo-black, sans-serif);
+  --font-heading: var(--ff-archivo-black, sans-serif);
+  --font-para: var(--ff-public-sans, sans-serif);
+  --font-mono: var(--ff-plex-mono, monospace);
 }
 
 @layer base {
@@ -107,7 +118,20 @@
     font-family: var(--font-para);
     min-height: 100dvh;
     margin: 0;
+    /* viewport-fit=cover draws under notches and the home indicator. */
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
+}
+
+/* The bar has its own safe-area padding; the page must not add it a second time. */
+body:has([data-slot="bottom-bar"]) {
+  padding-bottom: 0;
+}
+
+/* Archivo Black ships one weight, so asking for a heavier one smears a fake bold over it. */
+.font-heading,
+.font-display {
+  font-synthesis-weight: none;
 }
 
 /* Dossier tactical dot-grid canvas background */

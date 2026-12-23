@@ -77,11 +77,11 @@ Many players in India and the diaspora communicate casually in Hinglish (Hindi w
 - **Labels:** `help wanted`, `enhancement`, `word-pack`, `localization`
 
 #### Context
-Currently, `@game/words` loads a single default English word dataset and exposes helper functions (`getWordPair`, `getWordPairsForDifficulty`, `CATEGORIES`) that operate on that single list. To support Hindi, Hinglish, and future community language packs, `@game/words` needs a typed locale-aware registry and loader API while preserving backward compatibility for existing callers.
+Currently, `@game/words` loads a single default English word dataset and exposes helper functions (`getWordPair`, `pairsFor`, `CATEGORIES`) that operate on that single list. To support Hindi, Hinglish, and future community language packs, `@game/words` needs a typed locale-aware registry and loader API while preserving backward compatibility for existing callers.
 
 #### Acceptance Criteria
 - Define a standard template structure and TypeScript types for language-keyed word packs (for example, `en`, `hi`, `hinglish`) in `packages/words`.
-- Update `getWordPair` and `getWordPairsForDifficulty` in `packages/words` to accept an optional locale or pack identifier, defaulting to `en` when omitted.
+- Update `getWordPair` and `pairsFor` in `packages/words` to accept an optional locale or pack identifier, defaulting to `en` when omitted.
 - Export a helper to list available word pack locales and their metadata from `packages/words/src/index.ts`.
 - Ensure `apps/server/src/words.ts` continues to work seamlessly with the updated API.
 - Add unit tests in `tests/words/words.test.ts` testing default fallback behavior, locale selection, and category filtering per locale.

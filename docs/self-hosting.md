@@ -56,23 +56,43 @@ bun run dev
    cd apps/server
    bunx wrangler secret put TURNSTILE_SECRET
    ```
-3. Configure `ALLOWED_ORIGINS` (comma-separated list of allowed web client origins, with no trailing slashes):
-   - Either set it in the Cloudflare dashboard under **Workers & Pages -> undercover-server -> Settings -> Variables and Secrets**:
-     ```text
-     ALLOWED_ORIGINS=https://your-web-domain.example.com
-     ```
-   - Or pass it via Wrangler / `wrangler.jsonc` before deploying.
+3. Set `ALLOWED_ORIGINS` (comma-separated list of allowed web client origins, with no trailing slashes) in the Cloudflare dashboard under **Workers & Pages -> undercover-server -> Settings -> Variables and Secrets**:
+   ```text
+   ALLOWED_ORIGINS=https://your-web-domain.example.com
+   ```
+   `wrangler.jsonc` sets `keep_vars`, so deploys leave the dashboard's variables alone. While `ALLOWED_ORIGINS` is not set, every origin is allowed.
 4. Configure your Worker domain:
    - **`workers.dev` subdomain**: Works out of the box (`undercover-server.<your-subdomain>.workers.dev`).
    - **Custom domain**: In the Cloudflare dashboard, open **Workers & Pages -> undercover-server -> Settings -> Domains & Routes** and add your custom domain (for example, `ws.aarab.me`), or uncomment the `routes` block in `apps/server/wrangler.jsonc`:
      ```jsonc
      "routes": [{ "pattern": "ws.aarab.me", "custom_domain": true }]
      ```
-5. Deploy the Worker and Durable Object:
+5. Review the rate limits in [`apps/server/wrangler.jsonc`](../apps/server/wrangler.jsonc). All are counted per client IP address:
+
+   | Binding          | Guards                                  | Default           |
+   | :--------------- | :-------------------------------------- | :---------------- |
+   | `RATE_LIMITER`   | Creating a room (`POST /rooms`)         | 10 per 60 seconds |
+   | `UNVERIFIED_LIMITER` | The same, without a solved Turnstile check | 3 per 60 seconds |
+   | `LOOKUP_LIMITER` | Checking a code (`GET /rooms/:code`)    | 100 per 60 seconds |
+   | `SOCKET_LIMITER` | New WebSockets (joining, reconnecting)  | 120 per 60 seconds |
+
+   The last two are higher because up to 20 players on one Wi-Fi network share an address. A missing binding means that limit is off.
+
+6. Deploy the Worker and Durable Object:
    ```bash
    cd apps/server
    bunx wrangler deploy
    ```
+
+### Enforcing the Bot Check
+
+By default the server also accepts the built-in token `test-turnstile-token`, which the current website falls back to and anyone can send. Set `TURNSTILE_ENFORCE` to `true` to refuse it. Switch it on in this order, or nobody will be able to create a room:
+
+1. Deploy the **website** with `PUBLIC_TURNSTILE_SITEKEY` set, in a version that shows the Turnstile widget and sends its token.
+2. Create a room on the live site to confirm it works.
+3. Then set the **server** variable `TURNSTILE_ENFORCE=true` (Cloudflare dashboard). `TURNSTILE_SECRET` must be your real secret key, not a test key. With `TURNSTILE_ENFORCE` on and no secret, room creation answers `503`.
+
+To roll back, remove the variable. It survives deploys, because `wrangler.jsonc` sets `keep_vars`.
 
 ### Optional: Automated Deployment via GitHub Actions
 

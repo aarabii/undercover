@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { PlayerPublicView } from "@game/types";
 import { connection } from "@/lib/connection";
 import AvatarTile from "@/components/common/AvatarTile";
@@ -10,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Crown, UserMinus } from "lucide-react";
 
 interface PlayerManageModalProps {
@@ -23,6 +25,8 @@ export default function PlayerManageModal({
   open,
   onOpenChange,
 }: PlayerManageModalProps) {
+  const [confirmingKick, setConfirmingKick] = useState(false);
+
   if (!player) return null;
 
   const handleTransfer = () => {
@@ -37,20 +41,7 @@ export default function PlayerManageModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="
-          w-[calc(100%-2rem)]
-          max-w-md
-          max-h-[calc(100dvh-2rem)]
-          overflow-hidden
-          bg-paper
-          border-[3px]
-          border-black
-          shadow-[6px_6px_0px_#000]
-          p-4 sm:p-6
-          text-center
-        "
-      >
+      <DialogContent className="max-w-md p-4 text-center sm:p-6">
         <DialogHeader className="min-w-0 border-b-2 border-black pb-3">
           <DialogTitle
             className="
@@ -91,8 +82,6 @@ export default function PlayerManageModal({
             variant="primary"
             size="default"
             onClick={handleTransfer}
-            title="Transfer host"
-            aria-label="Transfer host"
             className="w-full flex items-center justify-center gap-2"
           >
             <Crown className="size-4 shrink-0" />
@@ -103,15 +92,23 @@ export default function PlayerManageModal({
             type="button"
             variant="destructive"
             size="default"
-            onClick={handleKick}
-            title="Kick player"
-            aria-label="Kick player"
+            onClick={() => setConfirmingKick(true)}
             className="w-full flex items-center justify-center gap-2"
           >
             <UserMinus className="size-4 shrink-0" />
             <span>Kick From Room</span>
           </Button>
         </DialogFooter>
+
+        <ConfirmDialog
+          open={confirmingKick}
+          onOpenChange={setConfirmingKick}
+          title={`Kick ${player.name}?`}
+          description={`${player.name} is removed from the room right away and can't come back.`}
+          cancelLabel="Keep them"
+          confirmLabel="Kick"
+          onConfirm={handleKick}
+        />
       </DialogContent>
     </Dialog>
   );

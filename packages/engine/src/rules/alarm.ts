@@ -1,5 +1,6 @@
 import type { Room } from "@game/types";
 import { LOBBY_DISCONNECT_GRACE_SECONDS, HOST_DISCONNECT_GRACE_SECONDS } from "../constants";
+import { hasOnlineHeir } from "./presence";
 
 function nextAlarm(room: Room): number | null {
   const candidates: number[] = [];
@@ -23,9 +24,15 @@ function nextAlarm(room: Room): number | null {
     }
   }
 
-  // 3. Host reassignment: if host is away, triggers after 15s (runs even while paused)
+  // 3. Host reassignment, 15s after the host drops (runs even while paused).
+  // Only if someone can take over: every deadline here must be one a tick can clear.
   const host = room.players.find((p) => p.id === room.hostId);
-  if (host && host.presence === "away" && typeof host.disconnectedAt === "number") {
+  if (
+    host &&
+    host.presence === "away" &&
+    typeof host.disconnectedAt === "number" &&
+    hasOnlineHeir(room)
+  ) {
     candidates.push(host.disconnectedAt + HOST_DISCONNECT_GRACE_SECONDS * 1000);
   }
 

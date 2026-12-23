@@ -1,236 +1,64 @@
-import {
-  CATEGORIES,
-  EASY_PAIRS,
-  MEDIUM_PAIRS,
-  HARD_PAIRS,
-  EXPERT_PAIRS,
-  PARTY_PAIRS,
-  FAN_FAV_PAIRS,
-  WORD_PAIRS,
-} from "../packages/words/src/index";
-import { EASY_WORDS } from "../packages/words/src/data/easy";
-import { MEDIUM_WORDS } from "../packages/words/src/data/medium";
-import { HARD_WORDS } from "../packages/words/src/data/hard";
-import { EXPERT_WORDS } from "../packages/words/src/data/expert";
-import { PARTY_WORDS } from "../packages/words/src/data/party";
-import { FAN_FAVORITE_WORDS } from "../packages/words/src/data/fan_fav";
+import { WORD_CATEGORIES } from "../packages/types/src/constants/categories";
+import { CATEGORIES, LEVELS, WORDS } from "../packages/words/src/index";
 
-type RawEntry = {
-  word1?: unknown;
-  word2?: unknown;
-  accept?: unknown;
-  [key: string]: unknown;
-};
+const MIN_PAIRS = 10;
+const MAX_LENGTH = 32;
 
-interface TierSpec {
-  name: string;
-  file: string;
-  raw: Record<string, unknown>;
-  minTotal: number;
-  minPerCategory: number;
-}
-
-const TIERS: TierSpec[] = [
-  {
-    name: "easy",
-    file: "packages/words/src/data/easy.ts",
-    raw: EASY_WORDS as Record<string, unknown>,
-    minTotal: 150,
-    minPerCategory: 10,
-  },
-  {
-    name: "medium",
-    file: "packages/words/src/data/medium.ts",
-    raw: MEDIUM_WORDS as Record<string, unknown>,
-    minTotal: 150,
-    minPerCategory: 10,
-  },
-  {
-    name: "hard",
-    file: "packages/words/src/data/hard.ts",
-    raw: HARD_WORDS as Record<string, unknown>,
-    minTotal: 150,
-    minPerCategory: 10,
-  },
-  {
-    name: "expert",
-    file: "packages/words/src/data/expert.ts",
-    raw: EXPERT_WORDS as Record<string, unknown>,
-    minTotal: 150,
-    minPerCategory: 10,
-  },
-  {
-    name: "party",
-    file: "packages/words/src/data/party.ts",
-    raw: PARTY_WORDS as Record<string, unknown>,
-    minTotal: 150,
-    minPerCategory: 10,
-  },
-  {
-    name: "fan_fav",
-    file: "packages/words/src/data/fan_fav.ts",
-    raw: FAN_FAVORITE_WORDS as Record<string, unknown>,
-    minTotal: 80,
-    minPerCategory: 10,
-  },
-];
-
-const validCategories = new Set<string>(CATEGORIES);
-const populatedCategories = new Set<string>();
 const errors: string[] = [];
+const seen = new Map<string, string>();
+let total = 0;
 
-function normalizeWord(word: string): string {
-  return word.trim().toLowerCase().replace(/\s+/g, " ");
+/** The same word however it is written, so "The Office" and "office" count as one. */
+function plain(word: string): string {
+  return word
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/^the /, "")
+    .trim();
 }
 
-// 1. Validate raw tier structures, category names, schema fields, empty values, and within-tier symmetry/duplicates
-for (const tier of TIERS) {
-  if (!tier.raw || typeof tier.raw !== "object" || Array.isArray(tier.raw)) {
-    errors.push(`[${tier.file}] Root export must be a category-keyed object.`);
-    continue;
+for (const category of CATEGORIES) {
+  const levels = WORDS[category] as Record<string, readonly (readonly unknown[])[]>;
+  for (const extra of Object.keys(levels).filter((level) => !(LEVELS as readonly string[]).includes(level))) {
+    errors.push(`${category}: unknown level "${extra}". Allowed: ${LEVELS.join(", ")}.`);
   }
 
-  let tierCount = 0;
-  const seenInTier = new Map<string, string>();
-
-  for (const [category, entries] of Object.entries(tier.raw)) {
-    if (!validCategories.has(category)) {
-      errors.push(
-        `[${tier.file}] Unknown category "${category}". Allowed categories: ${CATEGORIES.join(", ")}`
-      );
-    } else {
-      populatedCategories.add(category);
+  for (const level of LEVELS) {
+    const pairs = levels[level] ?? [];
+    if (pairs.length < MIN_PAIRS) {
+      errors.push(`${category}/${level}: ${pairs.length} pairs, but at least ${MIN_PAIRS} are needed.`);
     }
-
-    if (!Array.isArray(entries)) {
-      errors.push(`[${tier.file}] Category "${category}" must map to an array of word pairs.`);
-      continue;
-    }
-
-    if (entries.length < tier.minPerCategory) {
-      errors.push(
-        `[${tier.file}] Category "${category}" has ${entries.length} pairs (minimum expected: ${tier.minPerCategory}).`
-      );
-    }
-
-    entries.forEach((item, index) => {
-      const loc = `${tier.file} -> ${category}[${index}]`;
-      if (!item || typeof item !== "object" || Array.isArray(item)) {
-        errors.push(`[${loc}] Pair entry must be an object.`);
-        return;
-      }
-
-      const rawPair = item as RawEntry;
-      const allowedKeys = new Set(["word1", "word2", "accept"]);
-      for (const key of Object.keys(rawPair)) {
-        if (!allowedKeys.has(key)) {
-          errors.push(
-            `[${loc}] Unexpected property "${key}". Allowed properties: word1, word2, accept.`
-          );
+    pairs.forEach((pair, index) => {
+      const place = `${category}/${level} #${index + 1} (${pair.join(" / ")})`;
+      total++;
+      if (pair.length !== 2) errors.push(`${place}: a pair has exactly two words.`);
+      for (const word of pair) {
+        if (typeof word !== "string" || word.trim() === "") {
+          errors.push(`${place}: a word is empty.`);
+          continue;
         }
+        if (word !== word.trim().replace(/\s+/g, " ")) errors.push(`${place}: "${word}" has stray spaces.`);
+        if (word.length > MAX_LENGTH) errors.push(`${place}: "${word}" is longer than ${MAX_LENGTH} characters.`);
+        const earlier = seen.get(plain(word));
+        if (earlier) errors.push(`${place}: "${word}" is already used in ${earlier}. Every word appears once.`);
+        else seen.set(plain(word), place);
       }
-
-      if (typeof rawPair.word1 !== "string" || rawPair.word1.trim().length === 0) {
-        errors.push(`[${loc}] "word1" must be a non-empty string.`);
-        return;
-      }
-      if (typeof rawPair.word2 !== "string" || rawPair.word2.trim().length === 0) {
-        errors.push(`[${loc}] "word2" must be a non-empty string.`);
-        return;
-      }
-
-      if (rawPair.word1 !== rawPair.word1.trim()) {
-        errors.push(`[${loc}] "word1" ("${rawPair.word1}") has leading or trailing whitespace.`);
-      }
-      if (rawPair.word2 !== rawPair.word2.trim()) {
-        errors.push(`[${loc}] "word2" ("${rawPair.word2}") has leading or trailing whitespace.`);
-      }
-
-      if (rawPair.accept !== undefined) {
-        const acceptList = Array.isArray(rawPair.accept)
-          ? rawPair.accept
-          : [rawPair.accept];
-        if (acceptList.length === 0) {
-          errors.push(`[${loc}] "accept" must not be an empty array.`);
-        }
-        for (const alias of acceptList) {
-          if (typeof alias !== "string" || alias.trim().length === 0) {
-            errors.push(`[${loc}] Every "accept" alias must be a non-empty string.`);
-          }
-        }
-      }
-
-      const norm1 = normalizeWord(rawPair.word1);
-      const norm2 = normalizeWord(rawPair.word2);
-
-      // Self-symmetry check (word1 == word2)
-      if (norm1 === norm2) {
-        errors.push(
-          `[${loc}] Pair symmetry error: word1 ("${rawPair.word1}") and word2 ("${rawPair.word2}") are identical.`
-        );
-      }
-
-      // Within-tier duplicate and reversed-symmetry check ((A, B) vs (A, B) or (B, A))
-      const canonicalKey = [norm1, norm2].sort().join(" <-> ");
-      const existingLoc = seenInTier.get(canonicalKey);
-      if (existingLoc) {
-        errors.push(
-          `[${loc}] Duplicate or reversed pair "${rawPair.word1}" / "${rawPair.word2}" within tier "${tier.name}" (already defined at ${existingLoc}).`
-        );
-      } else {
-        seenInTier.set(canonicalKey, loc);
-      }
-
-      tierCount++;
     });
   }
 
-  if (tierCount < tier.minTotal) {
-    errors.push(
-      `[${tier.file}] Tier "${tier.name}" has ${tierCount} total pairs (minimum expected: ${tier.minTotal}).`
-    );
-  }
-}
-
-// 2. Ensure all 12 categories in CATEGORIES are represented across the word bank
-for (const category of CATEGORIES) {
-  if (!populatedCategories.has(category)) {
-    errors.push(`Category "${category}" in CATEGORIES has no word pairs in any tier.`);
-  }
-}
-
-// 3. Validate compiled WORD_PAIRS exports and unique IDs
-const seenIds = new Set<string>();
-for (const pair of WORD_PAIRS) {
-  if (!pair.id || typeof pair.id !== "string") {
-    errors.push(`Compiled WordPair is missing a valid string id: ${JSON.stringify(pair)}`);
-  } else if (seenIds.has(pair.id)) {
-    errors.push(`Duplicate compiled WordPair id "${pair.id}".`);
-  } else {
-    seenIds.add(pair.id);
-  }
-}
-
-for (const pair of FAN_FAV_PAIRS) {
-  if (
-    !pair.difficulties ||
-    !pair.difficulties.includes("medium") ||
-    !pair.difficulties.includes("hard")
-  ) {
-    errors.push(
-      `Fan favorite pair "${pair.id}" must include ["medium", "hard"] in difficulties.`
-    );
+  // The website shows these numbers but may not import the words, so it has a copy.
+  const real = LEVELS.map((level) => `${level}: ${levels[level]?.length ?? 0}`).join(", ");
+  const listed = WORD_CATEGORIES.find((entry) => entry.id === category);
+  const shown = listed && LEVELS.map((level) => `${level}: ${listed.pairs[level]}`).join(", ");
+  if (shown !== real) {
+    errors.push(`packages/types/src/constants/categories.ts: ${category} should say { ${real} }.`);
   }
 }
 
 if (errors.length > 0) {
-  console.error(`❌ Word pack validation failed with ${errors.length} error(s):`);
-  for (const err of errors) {
-    console.error(`  - ${err}`);
-  }
+  console.error(`Word bank check failed with ${errors.length} error(s):`);
+  for (const error of errors) console.error(`  - ${error}`);
   process.exit(1);
 }
-
-console.log(
-  `✅ Word pack validation passed: ${WORD_PAIRS.length} pairs across ${populatedCategories.size} categories (easy: ${EASY_PAIRS.length}, medium: ${MEDIUM_PAIRS.length}, hard: ${HARD_PAIRS.length}, expert: ${EXPERT_PAIRS.length}, party: ${PARTY_PAIRS.length}, fan_fav: ${FAN_FAV_PAIRS.length}).`
-);
+console.log(`Word bank check passed: ${total} pairs, ${seen.size} different words, ${CATEGORIES.length} categories, ${LEVELS.length} levels.`);

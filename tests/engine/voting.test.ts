@@ -35,7 +35,7 @@ describe("Phase 3: Voting and Elimination", () => {
         requireApproval: false,
         undercoverCount: 1,
         mrWhiteCount: 0,
-        category: "random",
+        categories: [],
         difficulty: "medium",
         showRoles: false,
         discussionSeconds: 180,

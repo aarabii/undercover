@@ -44,14 +44,16 @@ Run these commands from the repository root before submitting changes:
 
 | Command | Description |
 | --- | --- |
-| `bun run test` | Runs unit and simulation tests for `@game/engine`, `@game/protocol`, and `@game/words`. |
+| `bun run test` | Runs unit and simulation tests for `@game/engine`, `@game/protocol`, `@game/words`, and the web client's logic. |
 | `bun run test:server` | Runs Cloudflare Workers and Durable Objects SQLite integration tests via Vitest and `workerd`. |
 | `bun run test:e2e` | Runs Playwright multi-player browser end-to-end tests. |
 | `bun run test:all` | Runs all test suites (`test`, `test:server`, `test:e2e`) in sequence. |
-| `bun run validate:words` | Validates word pack JSON schema, duplicate entries, pair symmetry, and difficulty tier counts. |
+| `bun run validate:words` | Checks that every word is used once, that every category has enough pairs at every level, and that the lobby shows the right numbers. |
 | `bun run check:boundaries` | Verifies that `apps/web` never imports `@game/words`. |
 | `bun run typecheck` | Runs TypeScript type checking (`tsc --noEmit`) across all workspaces. |
 | `bun run build` | Runs the Astro static check and production build for `apps/web`. |
+
+The browser tests start their own servers on ports 4321 and 8787. Set `E2E_WEB_PORT` and `E2E_API_PORT` to test two checkouts at the same time, and `PW_CHANNEL=chrome` to use an installed Chrome instead of downloading Playwright's browser.
 
 ## Project Layout and Architecture
 

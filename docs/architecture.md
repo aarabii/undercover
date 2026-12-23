@@ -68,7 +68,7 @@ undercover/
 │   ├── web/                          # Astro 7 + React 19 client island
 │   │   ├── src/
 │   │   │   ├── components/           # room/, lobby/, game/, screens/, ui/, GameApp.tsx
-│   │   │   ├── lib/                  # REST API helpers, avatar renderer, storage
+│   │   │   ├── lib/                  # connection.ts (WebSocket), REST API, storage, avatars
 │   │   │   ├── pages/                # index.astro (landing/SEO), play.astro (SPA shell)
 │   │   │   ├── stores/               # gameStore.ts (Zustand reactive game state)
 │   │   │   └── styles/               # global.css (Tailwind v4 design tokens)
@@ -96,7 +96,7 @@ undercover/
 │   ├── types/                        # TypeScript types, enums, models, views
 │   └── words/                        # Curated word pairs (server only, never sent to web)
 │
-├── tests/                            # e2e/, engine/, protocol/, server/, words/
+├── tests/                            # e2e/, engine/, protocol/, server/, web/, words/
 ├── scripts/
 │   └── check-boundaries.ts           # Verifies web never imports @game/words
 ├── package.json                      # Monorepo workspaces and root scripts
@@ -126,7 +126,7 @@ reduce(
 }
 ```
 
-The server hydrates state from SQLite, passes the incoming action into `reduce()`, saves the result, runs any side effects, and schedules the next deadline via the Durable Object alarm system (`alarmAt`).
+The server hydrates state from SQLite, passes the incoming action into `reduce()`, saves the result, runs any side effects, and schedules the next deadline via the Durable Object alarm system (`alarmAt`). An alarm acts only on a deadline that is due (up to a second early counts) and reschedules anything later, so an early or repeated delivery cannot skip a phase.
 
 ### Phase State Machine
 
@@ -156,7 +156,9 @@ stateDiagram-v2
 
 ## Session Lifecycle & Reconnection
 
-PartySocket auto-reconnects with exponential backoff and probes immediately on tab foreground. Lobby disconnects are held for 15 s; in-game disconnects are marked `away` and keep their seat until the round's vote concludes. If the host disconnects, host authority transfers to the earliest-joined connected player after 15 s.
+PartySocket reconnects by itself with exponential backoff. The website also checks the line with a heartbeat every 25 s and whenever the page wakes up, and opens a new connection if no answer comes within 2 s. Taps made while the line is down are held until the room answers. Lobby disconnects are held for 15 s; in-game disconnects are marked `away` and keep their seat until the round's vote concludes. If the host disconnects, host authority transfers after 15 s to the earliest-joined admitted player who is connected. While nobody is, the role stays where it is and no timer runs for it, so an abandoned room goes quiet and is deleted 30 minutes later. A restart or a broken socket skips the close event, so whenever the room wakes it first marks players without a socket as away.
+
+A released lobby seat leaves its token hash in `approvedTokenHashes`, so the player returns without a new approval.
 
 ## Related Documentation
 

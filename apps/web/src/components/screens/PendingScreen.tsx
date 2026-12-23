@@ -17,9 +17,9 @@ export default function PendingScreen() {
         <div className="flex flex-col items-center gap-3">
           <AvatarTile avatar={profile.avatar} name={profile.name} size="lg" />
           <div className="space-y-1">
-            <span className="font-heading font-black text-2xl text-ink">
+            <h1 className="font-heading font-black text-2xl text-ink">
               Waiting for the host...
-            </span>
+            </h1>
             <p className="text-xs font-bold text-ink-muted">
               You knocked on the door. Now we wait to see if the host trusts you.
             </p>

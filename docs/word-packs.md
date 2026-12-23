@@ -9,43 +9,32 @@ The `@game/words` package (`packages/words`) stores the secret word pairs used b
 
 ## 1. How Word Pairs Are Stored
 
-Word pairs are organized by difficulty tier under `packages/words/src/data/`:
-
-| File                                      | Export               | Difficulty Tier | Role in Game Selection                                      |
-| :---------------------------------------- | :------------------- | :-------------- | :---------------------------------------------------------- |
-| `packages/words/src/data/easy.ts`         | `EASY_WORDS`         | `easy`          | Selected when room difficulty is `easy` or `mixed`.         |
-| `packages/words/src/data/medium.ts`       | `MEDIUM_WORDS`       | `medium`        | Selected when room difficulty is `medium` or `mixed`.       |
-| `packages/words/src/data/hard.ts`         | `HARD_WORDS`         | `hard`          | Selected when room difficulty is `hard` or `mixed`.         |
-| `packages/words/src/data/expert.ts`       | `EXPERT_WORDS`       | `expert`        | Selected when room difficulty is `expert` or `mixed`.       |
-| `packages/words/src/data/party.ts`        | `PARTY_WORDS`        | `party`         | Selected when room difficulty is `party` or `mixed`.        |
-| `packages/words/src/data/fan_fav.ts`      | `FAN_FAVORITE_WORDS` | `fan_fav`       | Included in `medium`, `hard`, and `mixed` difficulty pools. |
-
-Each file exports an object keyed by category name, mapping to an array of `{ word1, word2 }` pairs:
+Each category has one file under `packages/words/src/data/`, such as `food.ts` or `pop-culture.ts`. It holds that category's pairs at all five levels:
 
 ```ts
-export const EASY_WORDS = {
-  Food: [
-    { word1: "Pancake", word2: "Waffle" },
-    { word1: "Espresso", word2: "Cappuccino" },
+export const FOOD: CategoryWords = {
+  easy: [
+    ["Pancake", "Waffle"],
+    ["Espresso", "Cappuccino"],
   ],
-  Animals: [
-    { word1: "Crocodile", word2: "Alligator" },
+  medium: [
+    ["Burger", "Sandwich"],
   ],
-  // ...
+  // hard, expert, party
 };
 ```
 
-A machine-readable JSON Schema for this structure is available at [`packages/words/word-pack.schema.json`](../packages/words/word-pack.schema.json).
+The host picks any number of categories and one level in the lobby, or `mixed` for every level. A room gets each pair that fits its choice once before one comes back, and never a pair from outside it.
+
+**Every word appears once in the whole bank**, whatever its spelling: `The Office` and `office` count as the same word.
+
+A machine-readable JSON Schema for one category is available at [`packages/words/word-pack.schema.json`](../packages/words/word-pack.schema.json).
 
 ### Compiled `WordPair` Model
 
-At load time, `packages/words/src/data/words.ts` compiles the raw tier maps into `WordPair` objects (`EASY_PAIRS`, `MEDIUM_PAIRS`, `HARD_PAIRS`, `EXPERT_PAIRS`, `PARTY_PAIRS`, `FAN_FAV_PAIRS`, and `WORD_PAIRS`) with auto-generated IDs (`<prefix>-<category-slug>-<index>`).
+`packages/words/src/data/words.ts` puts the categories together in `WORDS` and turns them into `WordPair` objects in `WORD_PAIRS`, with IDs like `food-easy-1`. The IDs never leave the server.
 
-When a round starts, the engine flips a fair 50/50 coin using its seeded PRNG:
-- Heads: Civilians receive `a` (`word1`) and Undercovers receive `b` (`word2`).
-- Tails: Civilians receive `b` (`word2`) and Undercovers receive `a` (`word1`).
-
-Because `word1` and `word2` are swapped randomly every round, the order of `word1` and `word2` in the data file does not favour either role.
+When a game starts, the engine flips a fair coin to decide which of the two words the Civilians get, so their order in the file does not favour either role.
 
 ### Recognized Categories
 
@@ -86,29 +75,29 @@ A strong Undercover word pair makes spoken clue rounds tense without feeling unf
 
 - **`easy`**: Distinct physical or functional differences once players narrow down the topic (e.g. `Umbrella` / `Raincoat`).
 - **`medium`**: Close siblings that share many everyday clues (e.g. `Burger` / `Sandwich`, `Wolf` / `Fox`).
-- **`hard`**: Subtle distinctions that require careful, precise clues to tell apart (e.g. `Broth` / `Stock`, `Encryption` / `Hashing`).
+- **`hard`**: Subtle distinctions that require careful, precise clues to tell apart (e.g. `Broth` / `Stock`, `Upload` / `Download`).
 - **`expert`**: Ultra-close semantic twins and brain-teasing distinctions for veteran groups (e.g. `Macaron` / `Macaroon`, `Authentication` / `Authorization`).
 - **`party`**: High-energy, relatable, and chaotic game-night pairs for loud group rounds (e.g. `Truth or Dare` / `Never Have I Ever`, `Blue Shell` / `Draw Four Card`).
-- **`fan_fav`**: Crowd-pleasing pairs across `Sports`, `PopCulture`, `TravelAndNature`, `JobsAndRoles`, `Funny`, `Gaming`, `MoviesAndSeries`, and `FamousPersons` that appear in both `medium` and `hard` games.
 
 ---
 
 ## 3. Adding a New Word Pair
 
-1. Open the appropriate tier file in `packages/words/src/data/` (`easy.ts`, `medium.ts`, `hard.ts`, `expert.ts`, `party.ts`, or `fan_fav.ts`).
-2. Append your `{ word1: "...", word2: "..." }` object to the matching category array. Do not remove or reorder existing pairs so existing IDs and tests stay stable.
-3. Run the word validator and unit tests:
+1. Open the category's file in `packages/words/src/data/` and add your `["...", "..."]` to the right level.
+2. Update that category's number of pairs in [`packages/types/src/constants/categories.ts`](../packages/types/src/constants/categories.ts). The lobby shows it, and the website may not import the words themselves.
+3. Run the checks:
    ```bash
    bun run validate:words
    bun run test
    ```
 
-What `bun run validate:words` checks:
-- Valid category names against `CATEGORIES`.
-- Non-empty string values with no leading or trailing whitespace.
-- No self-symmetric pairs (`word1` equal to `word2`).
-- No duplicate or reversed pairs (`(A, B)` vs `(B, A)`) within a difficulty tier.
-- Unique generated pair IDs and minimum tier/category counts.
+`bun run validate:words` checks that:
+- every word is used once in the whole bank, and says where a repeated one is already used;
+- every category has at least 10 pairs at every level;
+- no word is empty, has stray spaces or is longer than 32 characters;
+- the numbers shown in the lobby are right, and prints the correct line if they are not.
+
+To add a category, add its ID to `packages/words/src/constants/categories.ts`, a file for its pairs, an entry in `WORDS`, and its label and numbers in `packages/types/src/constants/categories.ts`.
 
 ---
 
@@ -116,7 +105,7 @@ What `bun run validate:words` checks:
 
 To propose or add a new language pack (such as Hindi, Hinglish, Spanish, or French):
 
-1. Create a subdirectory or data module under `packages/words/src/data/<locale>/` (for example, `packages/words/src/data/hi/` or `packages/words/src/data/hinglish/`) following the same category-keyed structure validated by [`packages/words/word-pack.schema.json`](../packages/words/word-pack.schema.json).
-2. Keep each pair's `word1` and `word2` in the same script and register (for example, Devanagari for Hindi or consistent Romanized spelling for Hinglish). Where helpful for Mr. White's final guess, include common transliteration variants in `accept`.
+1. Create a subdirectory or data module under `packages/words/src/data/<locale>/` (for example, `packages/words/src/data/hi/` or `packages/words/src/data/hinglish/`) with one file per category, in the structure described by [`packages/words/word-pack.schema.json`](../packages/words/word-pack.schema.json).
+2. Keep both words of a pair in the same script and register (for example, Devanagari for Hindi or consistent Romanized spelling for Hinglish). Mr. White's final guess must match the civilian word itself, so choose the most common spelling.
 3. Update `scripts/validate-words.ts` and `tests/words/words.test.ts` to validate the new pack alongside the default pack.
 4. Open an issue using the **Suggest Word Pairs** template (`.github/ISSUE_TEMPLATE/word_pair_suggestion.yml`) or submit a pull request referencing [`CONTRIBUTING.md`](../CONTRIBUTING.md).

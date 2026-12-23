@@ -12,9 +12,9 @@ import type {
 
 export interface WordBank {
   getWordPair(
-    category: string,
+    categories: readonly string[],
     difficulty: Difficulty,
-    usedPairIds: string[],
+    usedPairIds: readonly string[],
     rng: () => number
   ): WordPair | null;
 }

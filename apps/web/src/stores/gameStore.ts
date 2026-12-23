@@ -6,6 +6,13 @@ import {
   type StoredProfile,
 } from "@/lib/storage";
 
+/** The server turned down our hello, so there is no seat to show. */
+export interface Refusal {
+  roomCode: string;
+  errorCode: string;
+  isCreator: boolean;
+}
+
 export interface GameStoreState {
   // Connection & Room state
   connectionStatus: ConnectionStatus;
@@ -18,6 +25,8 @@ export interface GameStoreState {
   kicked: boolean;
   replaced: boolean;
   roomClosed: boolean;
+  refusal: Refusal | null;
+  hostNotReady: boolean;
 
   // Player identity & local preferences
   profile: StoredProfile;
@@ -34,6 +43,8 @@ export interface GameStoreState {
   setKicked: (kicked: boolean) => void;
   setReplaced: (replaced: boolean) => void;
   setRoomClosed: (closed: boolean) => void;
+  setHostNotReady: (hostNotReady: boolean) => void;
+  refuse: (refusal: Refusal, error: { code: string; message: string }) => void;
   setProfile: (profile: StoredProfile) => void;
   toggleInfoCard: () => void;
   setInfoCardVisible: (visible: boolean) => void;
@@ -68,6 +79,8 @@ export const useGameStore = create<GameStoreState>((set) => ({
   kicked: false,
   replaced: false,
   roomClosed: false,
+  refusal: null,
+  hostNotReady: false,
 
   profile: getInitialProfile(),
 
@@ -94,6 +107,18 @@ export const useGameStore = create<GameStoreState>((set) => ({
 
   setRoomClosed: (roomClosed) => set({ roomClosed, connectionStatus: "disconnected" }),
 
+  setHostNotReady: (hostNotReady) => set({ hostNotReady }),
+
+  refuse: (refusal, error) =>
+    set({
+      refusal,
+      error,
+      roomView: null,
+      myVote: null,
+      hostNotReady: false,
+      connectionStatus: "disconnected",
+    }),
+
   setProfile: (profile) => {
     setStoredProfile(profile);
     set({ profile });
@@ -113,6 +138,8 @@ export const useGameStore = create<GameStoreState>((set) => ({
       kicked: false,
       replaced: false,
       roomClosed: false,
+      refusal: null,
+      hostNotReady: false,
       isInfoCardVisible: false,
     }),
 }));

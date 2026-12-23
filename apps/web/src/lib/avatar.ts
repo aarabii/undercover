@@ -1,10 +1,10 @@
 import { Avatar, Style } from "@dicebear/core";
-import loreleiJson from "@dicebear/styles/lorelei.json";
-import micahJson from "@dicebear/styles/micah.json";
-import openPeepsJson from "@dicebear/styles/open-peeps.json";
-import voxelArtJson from "@dicebear/styles/voxel-art.json";
-import adventurerJson from "@dicebear/styles/adventurer.json";
-import toonHeadJson from "@dicebear/styles/toon-head.json";
+import loreleiUrl from "@dicebear/styles/lorelei.json?url";
+import micahUrl from "@dicebear/styles/micah.json?url";
+import openPeepsUrl from "@dicebear/styles/open-peeps.json?url";
+import voxelArtUrl from "@dicebear/styles/voxel-art.json?url";
+import adventurerUrl from "@dicebear/styles/adventurer.json?url";
+import toonHeadUrl from "@dicebear/styles/toon-head.json?url";
 import type { AvatarConfig } from "@game/types";
 
 export const ALLOWED_AVATAR_STYLES = [
@@ -18,40 +18,77 @@ export const ALLOWED_AVATAR_STYLES = [
 
 export type AllowedAvatarStyleId = (typeof ALLOWED_AVATAR_STYLES)[number]["id"];
 
-const styleLorelei = new Style(loreleiJson as any);
-const styleMicah = new Style(micahJson as any);
-const styleOpenPeeps = new Style(openPeepsJson as any);
-const styleVoxelArt = new Style(voxelArtJson as any);
-const styleAdventurer = new Style(adventurerJson as any);
-const styleToonHead = new Style(toonHeadJson as any);
-
-const STYLE_MAP: Record<string, Style> = {
-  lorelei: styleLorelei,
-  micah: styleMicah,
-  openPeeps: styleOpenPeeps,
-  "open-peeps": styleOpenPeeps,
-  voxelArt: styleVoxelArt,
-  "voxel-art": styleVoxelArt,
-  adventurer: styleAdventurer,
-  toonHead: styleToonHead,
-  "toon-head": styleToonHead,
-  // Graceful fallbacks for legacy stored avatars
-  bottts: styleLorelei,
-  thumbs: styleLorelei,
-  shapes: styleLorelei,
-  identicon: styleLorelei,
-  pixelArt: styleVoxelArt,
-  "pixel-art": styleVoxelArt,
-  rings: styleLorelei,
+// Fetched as files, not import()ed: browsers may remember a failed import for the
+// life of the page, so it could never be retried.
+const STYLE_URLS: Record<AllowedAvatarStyleId, string> = {
+  lorelei: loreleiUrl,
+  micah: micahUrl,
+  openPeeps: openPeepsUrl,
+  voxelArt: voxelArtUrl,
+  adventurer: adventurerUrl,
+  toonHead: toonHeadUrl,
 };
 
+const STYLE_MAP: Record<string, AllowedAvatarStyleId> = {
+  lorelei: "lorelei",
+  micah: "micah",
+  openPeeps: "openPeeps",
+  "open-peeps": "openPeeps",
+  voxelArt: "voxelArt",
+  "voxel-art": "voxelArt",
+  adventurer: "adventurer",
+  toonHead: "toonHead",
+  "toon-head": "toonHead",
+  // Graceful fallbacks for legacy stored avatars
+  bottts: "lorelei",
+  thumbs: "lorelei",
+  shapes: "lorelei",
+  identicon: "lorelei",
+  pixelArt: "voxelArt",
+  "pixel-art": "voxelArt",
+  rings: "lorelei",
+};
+
+const svgUri = (body: string) =>
+  `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${body}</svg>`;
+
+export const AVATAR_PLACEHOLDER_URI = svgUri(`<circle cx="50" cy="50" r="40" fill="%23ded8ca"/>`);
+export const AVATAR_FALLBACK_URI = svgUri(`<circle cx="50" cy="50" r="40" fill="%23facc15"/>`);
+
+const loadedStyles = new Map<AllowedAvatarStyleId, Style>();
+const pendingStyles = new Map<AllowedAvatarStyleId, Promise<boolean>>();
 const avatarUriCache = new Map<string, string>();
 
+const styleId = (key: string | undefined): AllowedAvatarStyleId => STYLE_MAP[key || "lorelei"] ?? "lorelei";
+
+/** Fetches a style once, however many avatars ask. A failure is forgotten so the next call retries. */
+export function loadAvatarStyle(key: string | undefined): Promise<boolean> {
+  const id = styleId(key);
+  if (loadedStyles.has(id)) return Promise.resolve(true);
+
+  let pending = pendingStyles.get(id);
+  if (!pending) {
+    pending = fetch(STYLE_URLS[id])
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        loadedStyles.set(id, new Style((await response.json()) as any));
+        return true;
+      })
+      .catch((err) => {
+        console.warn(`Failed to load avatar style ${id}:`, err);
+        return false;
+      })
+      .finally(() => pendingStyles.delete(id));
+    pendingStyles.set(id, pending);
+  }
+  return pending;
+}
+
 /**
- * Renders an SVG data URI safely for use in <img> tags.
+ * Renders an SVG data URI safely for use in <img> tags, or null until the style is loaded.
  * Result is cached in-memory by style, seed, and options.
  */
-export function getAvatarDataUri(avatar: AvatarConfig): string {
+export function getAvatarDataUri(avatar: AvatarConfig): string | null {
   const styleKey = avatar.style || "lorelei";
   const seedKey = avatar.seed || "agent";
   const optionsKey = avatar.options ? JSON.stringify(avatar.options) : "";
@@ -60,7 +97,8 @@ export function getAvatarDataUri(avatar: AvatarConfig): string {
   const cached = avatarUriCache.get(cacheKey);
   if (cached) return cached;
 
-  const styleDefinition = STYLE_MAP[styleKey] || styleLorelei;
+  const styleDefinition = loadedStyles.get(styleId(styleKey));
+  if (!styleDefinition) return null;
 
   try {
     const avatarInstance = new Avatar(styleDefinition, {
@@ -72,8 +110,7 @@ export function getAvatarDataUri(avatar: AvatarConfig): string {
     return uri;
   } catch (err) {
     console.error("Failed to render avatar:", err);
-    // Fallback simple SVG data URI
-    return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="%23facc15"/></svg>`;
+    return AVATAR_FALLBACK_URI;
   }
 }
 
@@ -82,4 +119,10 @@ export function getAvatarDataUri(avatar: AvatarConfig): string {
  */
 export function generateRandomSeed(): string {
   return Math.random().toString(36).substring(2, 10);
+}
+
+// Most players keep the default style, so fetch it once the first screen is drawn.
+if (typeof window !== "undefined") {
+  const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1000));
+  idle(() => void loadAvatarStyle("lorelei"));
 }

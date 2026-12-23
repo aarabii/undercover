@@ -7,12 +7,16 @@ interface StatusNoticeScreenProps {
 }
 
 export default function StatusNoticeScreen({ onHome }: StatusNoticeScreenProps) {
-  const { declined, kicked, replaced, roomClosed, resetGame } = useGameStore();
+  const { declined, kicked, replaced, roomClosed, roomView, resetGame } = useGameStore();
 
   const handleReturn = () => {
     resetGame();
     onHome();
   };
+
+  // Loads the page again, which takes the seat back from the other window.
+  const roomCode = roomView?.code;
+  const canPlayHere = replaced && Boolean(roomCode);
 
   let title = "Connection Dropped";
   let description = "You vanished from the room. Either Wi-Fi gave up or your phone did.";
@@ -21,9 +25,7 @@ export default function StatusNoticeScreen({ onHome }: StatusNoticeScreenProps) 
 
   if (declined) {
     title = "Access Denied";
-    description = declined.reason
-      ? `Host rejected your request: "${declined.reason}"`
-      : "The host looked at your alias and said 'absolutely not.'";
+    description = "The host looked at your alias and said 'absolutely not.'";
     icon = <UserX className="size-10 text-ink" />;
     color = "bg-crimson-base";
   } else if (kicked) {
@@ -33,7 +35,7 @@ export default function StatusNoticeScreen({ onHome }: StatusNoticeScreenProps) 
     color = "bg-crimson-base";
   } else if (replaced) {
     title = "Replaced by Your Evil Twin";
-    description = "This game was opened in another tab. You cannot interrogate yourself from two windows.";
+    description = "You opened this game somewhere else. You cannot interrogate yourself from two windows.";
     icon = <CopyX className="size-10 text-ink" />;
     color = "bg-sky-base";
   } else if (roomClosed) {
@@ -51,23 +53,30 @@ export default function StatusNoticeScreen({ onHome }: StatusNoticeScreenProps) 
         </div>
 
         <div className="space-y-2">
-          <span className="font-heading font-black text-2xl text-ink">
+          <h1 className="font-heading font-black text-2xl text-ink">
             {title}
-          </span>
+          </h1>
           <p className="text-sm font-bold text-ink-muted">
             {description}
           </p>
         </div>
 
-        <Button
-          type="button"
-          size="lg"
-          variant="primary"
-          onClick={handleReturn}
-          className="w-full"
-        >
-          Back to the Main Menu
-        </Button>
+        <div className="space-y-3">
+          {canPlayHere && (
+            <Button asChild size="lg" variant="primary" className="w-full">
+              <a href={`/r/${roomCode}`}>Play Here Instead</a>
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="lg"
+            variant={canPlayHere ? "outline" : "primary"}
+            onClick={handleReturn}
+            className="w-full"
+          >
+            Back to the Main Menu
+          </Button>
+        </div>
       </div>
     </div>
   );

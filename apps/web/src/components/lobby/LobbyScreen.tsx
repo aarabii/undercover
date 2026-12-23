@@ -1,49 +1,55 @@
-import { useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { RoomView, PlayerPublicView } from "@game/types";
 import { connection } from "@/lib/connection";
+import { useRescuedFocus } from "@/lib/useRescuedFocus";
 import RoomCodeShare from "@/components/room/RoomCodeShare";
+import RoomScreen from "@/components/common/RoomScreen";
 import AvatarTile from "@/components/common/AvatarTile";
 import PendingRequestsPanel from "@/components/lobby/PendingRequestsPanel";
 import LobbySettings from "@/components/lobby/LobbySettings";
 import PlayerManageModal from "@/components/lobby/PlayerManageModal";
 import SelfEditModal from "@/components/lobby/SelfEditModal";
-import StatusBanner from "@/components/common/StatusBanner";
+import { useSettingsDraft } from "@/components/lobby/useSettingsDraft";
+import { startBlocker } from "@/components/lobby/limits";
+import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Play, Lock, Unlock, LogOut, Users } from "lucide-react";
 
 interface LobbyScreenProps {
   roomView: RoomView;
 }
 
+const WIDE = "(min-width: 1024px)";
+
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+// Two real columns, so that reading and tab order follow what is on screen.
+const useTwoColumns = () =>
+  useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE).matches);
+
 export default function LobbyScreen({ roomView }: LobbyScreenProps) {
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerPublicView | null>(null);
   const [manageModalOpen, setManageModalOpen] = useState(false);
   const [selfEditOpen, setSelfEditOpen] = useState(false);
+  const [editingRules, setEditingRules] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [settings, updateSettings] = useSettingsDraft(roomView.settings);
+  const wide = useTwoColumns();
 
   const me = roomView.players.find((p) => p.id === roomView.me.id);
   const isHost = me?.isHost ?? false;
   const activePlayers = roomView.players.filter((p) => p.status === "active");
-
-  const infiltrators = roomView.settings.undercoverCount + roomView.settings.mrWhiteCount;
-  const civilians = activePlayers.length - infiltrators;
-  const maxInfiltrators = Math.floor(Math.max(0, activePlayers.length - 1) / 2);
-
-  // Compute disabled reason per spec 9.4
-  let disabledReason: string | null = null;
-  if (activePlayers.length < 4) {
-    disabledReason = `Need 4 players minimum (${activePlayers.length}/4). You can't deceive yourself alone.`;
-  } else if (activePlayers.some((p) => p.presence === "away")) {
-    disabledReason = "Someone's AFK — no ghosts allowed";
-  } else if (infiltrators < 1) {
-    disabledReason = "Add at least 1 infiltrator — someone's gotta lie";
-  } else if (infiltrators > maxInfiltrators || civilians < infiltrators + 1) {
-    disabledReason = `Too many infiltrators (max ${maxInfiltrators} for ${activePlayers.length} players). Civilians need a chance.`;
-  }
-
-  const handleStartGame = () => {
-    if (disabledReason) return;
-    connection.hostStart();
-  };
+  const admitted = roomView.players.filter((p) => p.status !== "pending");
+  const blocker = startBlocker(
+    settings,
+    activePlayers.length,
+    admitted.some((p) => p.presence === "away")
+  );
 
   const handlePlayerClick = (player: PlayerPublicView) => {
     if (player.id === roomView.me.id) {
@@ -54,123 +60,170 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
     }
   };
 
-  return (
-    <div className="w-full max-w-xl mx-auto space-y-5 text-center font-para pb-8">
-      {/* 1. Header: Room Code & Share */}
-      <RoomCodeShare code={roomView.code} variant="full" />
+  // The requests panel goes once the last one is answered, and its button with it.
+  const playersHeading = useRef<HTMLHeadingElement>(null);
+  useRescuedFocus(String(roomView.pendingRequests?.length ?? 0), playersHeading);
 
-      {/* 2. Host Pending Requests Panel */}
-      {isHost && roomView.pendingRequests && (
-        <PendingRequestsPanel pendingRequests={roomView.pendingRequests} />
-      )}
+  const code = <RoomCodeShare code={roomView.code} />;
 
-      {/* 3. Player Roster Grid */}
-      <div className="bg-paper border-[3px] border-black rounded-base p-5 shadow-brutal space-y-4">
-        <div className="flex items-center justify-between border-b-2 border-black pb-2 text-left">
-          <div className="flex items-center gap-2">
-            <Users className="size-5 text-ink" />
-            <span className="font-heading font-black text-sm uppercase tracking-wider text-ink">
-              Players ({activePlayers.length} / {roomView.settings.maxPlayers})
-            </span>
-          </div>
-          {isHost && (
-            <button
-              type="button"
-              onClick={() => connection.hostLock(!roomView.locked)}
-              className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-2.5 py-1 rounded-tight border-2 border-black bg-paper hover:bg-amber-tint cursor-pointer shadow-[1px_1px_0px_#000] text-ink font-mono active:translate-x-0.5 active:translate-y-0.5"
-              title={roomView.locked ? "Let others in" : "Keep strangers out"}
-            >
-              {roomView.locked ? <Lock className="size-3.5 text-crimson-shade" /> : <Unlock className="size-3.5 text-ink-muted" />}
-              <span>{roomView.locked ? "Room Locked" : "Lock Room"}</span>
-            </button>
-          )}
-        </div>
+  const requests = isHost && (
+    <PendingRequestsPanel pendingRequests={roomView.pendingRequests ?? []} />
+  );
 
-        {/* Avatar Grid: Only interactive if player is self OR user is host */}
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3 pt-1 justify-items-center">
-          {activePlayers.map((player) => {
-            const isMe = player.id === roomView.me.id;
-            const canClick = isMe || isHost;
-
-            return (
-              <AvatarTile
-                key={player.id}
-                avatar={player.avatar}
-                name={player.name}
-                isHost={player.isHost}
-                isMe={isMe}
-                isAway={player.presence === "away"}
-                canEdit={isMe}
-                onEdit={isMe ? () => setSelfEditOpen(true) : undefined}
-                onClick={canClick ? () => handlePlayerClick(player) : undefined}
-                size="md"
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4. Game Rules & Settings */}
-      <LobbySettings
-        settings={roomView.settings}
-        isHost={isHost}
-        playerCount={activePlayers.length}
-      />
-
-      {/* 5. Primary Host Action / Non-host Status */}
-      <div className="space-y-3 pt-1">
-        {isHost ? (
-          <>
-            <Button
-              type="button"
-              size="lg"
-              variant="primary"
-              disabled={Boolean(disabledReason)}
-              onClick={handleStartGame}
-              className="w-full flex items-center justify-center gap-2"
-            >
-              <Play className="size-5 fill-black" />
-              <span>Start Game</span>
-            </Button>
-            {disabledReason && (
-              <StatusBanner variant="warning">
-                {disabledReason}
-              </StatusBanner>
+  const players = (
+    <section className="w-full space-y-3 rounded-base border-[3px] border-black bg-paper p-3 text-left shadow-brutal sm:p-4">
+      <div className="flex min-h-9 items-center justify-between gap-2 border-b-2 border-black pb-2">
+        <h2 ref={playersHeading} tabIndex={-1} className="flex items-center gap-2 whitespace-nowrap outline-none font-heading text-sm font-black uppercase tracking-wider text-ink max-[359px]:tracking-normal">
+          <Users aria-hidden="true" className="size-4 shrink-0 max-[359px]:hidden" />
+          Players ({activePlayers.length} / {settings.maxPlayers})
+        </h2>
+        {isHost && (
+          <Button
+            type="button"
+            variant="outline"
+            size="compact"
+            onClick={() => connection.hostLock(!roomView.locked)}
+            className="shrink-0 gap-1.5"
+          >
+            {roomView.locked ? (
+              <Unlock aria-hidden="true" className="size-3.5" />
+            ) : (
+              <Lock aria-hidden="true" className="size-3.5" />
             )}
-          </>
-        ) : (
-          <StatusBanner variant="info">
-            Waiting on the host. They hold all the power and they know it.
-          </StatusBanner>
+            {roomView.locked ? "Unlock room" : "Lock room"}
+          </Button>
         )}
       </div>
 
-      {/* 6. Leave Room Action */}
-      <div className="pt-2">
-        <Button
-          type="button"
-          variant="subtleDanger"
-          size="sm"
-          onClick={() => connection.leave()}
-          className="mx-auto flex items-center gap-1.5"
-        >
-          <LogOut className="size-3.5" />
-          <span>Leave Room</span>
-        </Button>
-      </div>
+      <p className="text-xs font-medium text-ink-muted">
+        {roomView.locked && "Locked: nobody new gets in. "}
+        {activePlayers.length === 1
+          ? "Just you so far. Send the code."
+          : isHost
+            ? "Tap a face to manage it. Tap yours to change it."
+            : "Tap your face to change it."}
+      </p>
 
-      {/* Host Player Management Modal */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] justify-items-center gap-x-1 gap-y-3">
+        {activePlayers.map((player) => {
+          const isMe = player.id === roomView.me.id;
+          return (
+            <AvatarTile
+              key={player.id}
+              avatar={player.avatar}
+              name={player.name}
+              isHost={player.isHost}
+              isMe={isMe}
+              isAway={player.presence === "away"}
+              canEdit={isMe}
+              actionLabel={isMe ? "edit" : "manage"}
+              onClick={isMe || isHost ? () => handlePlayerClick(player) : undefined}
+            />
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const rules = (
+    <LobbySettings
+      settings={settings}
+      playerCount={admitted.length}
+      onChange={isHost ? updateSettings : undefined}
+      editing={editingRules}
+      onEditingChange={setEditingRules}
+    />
+  );
+
+  const leave = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => setLeaving(true)}
+      className="gap-1.5 self-center text-ink-muted"
+    >
+      <LogOut aria-hidden="true" className="size-3.5" />
+      Leave room
+    </Button>
+  );
+
+  const bar = (
+    <BottomBar>
+      {isHost ? (
+        <>
+          {blocker && (
+            <p id="start-blocker" className="text-center text-xs font-bold text-ink">
+              {blocker}
+            </p>
+          )}
+          <Button
+            type="button"
+            size="lg"
+            disabled={Boolean(blocker)}
+            aria-describedby={blocker ? "start-blocker" : undefined}
+            onClick={() => connection.hostStart()}
+            className="w-full gap-2"
+          >
+            <Play aria-hidden="true" className="size-5 fill-black" />
+            Start Game
+          </Button>
+        </>
+      ) : (
+        <p className="text-center text-sm font-bold text-ink">
+          Waiting on the host. They hold all the power and they know it.
+        </p>
+      )}
+    </BottomBar>
+  );
+
+  return (
+    <RoomScreen>
+      <h1 className="sr-only">Lobby</h1>
+
+      {wide ? (
+        <div className="grid grid-cols-2 items-start gap-6 pb-6">
+          <div className="flex min-w-0 flex-col gap-4">
+            {code}
+            {requests}
+            {rules}
+            {leave}
+          </div>
+          <div className="flex min-w-0 flex-col gap-4">
+            {players}
+            {bar}
+          </div>
+        </div>
+      ) : (
+        <>
+          {code}
+          {requests}
+          {players}
+          {rules}
+          {leave}
+          {bar}
+        </>
+      )}
+
       <PlayerManageModal
         player={selectedPlayer}
         open={manageModalOpen}
         onOpenChange={setManageModalOpen}
       />
-
-      {/* Self Profile Edit Modal */}
-      <SelfEditModal
-        open={selfEditOpen}
-        onOpenChange={setSelfEditOpen}
+      <SelfEditModal open={selfEditOpen} onOpenChange={setSelfEditOpen} />
+      <ConfirmDialog
+        open={leaving}
+        onOpenChange={setLeaving}
+        title="Leave this room?"
+        description={
+          isHost && activePlayers.length > 1
+            ? "You give up your seat, and the crown passes to someone else."
+            : "You give up your seat. To come back you have to join again."
+        }
+        cancelLabel="Stay"
+        confirmLabel="Leave room"
+        onConfirm={() => connection.leave()}
       />
-    </div>
+    </RoomScreen>
   );
 }
