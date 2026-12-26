@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "./fixtures";
+import { openRoom, player, roster, view } from "./fakeRoom";
 
 // Helper to join a player through invite link and host approval
 async function addPlayerToRoom(
@@ -50,6 +51,43 @@ async function skipToVoting(hostPage: Page) {
 }
 
 test.describe("Undercover E2E Game Suite", () => {
+  test("vote and change suspects using just the keyboard", async ({ page }) => {
+    const players = roster(10);
+    players[2] = player(2, { status: "eliminated", eliminated: { reason: "VOTED", round: 1 } });
+    const voting = view({ phase: "VOTING", players });
+    const room = await openRoom(page, voting);
+    const tile = (i: number) => page.getByTestId("player-tile").nth(i);
+    const votes = () => room.sent.filter((m) => m.type === "vote.cast").map((m) => m.payload.targetId);
+
+    await page.getByRole("button", { name: "Show Secret Info" }).press("Tab");
+    await expect(tile(1)).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(tile(3)).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(tile(8)).toBeFocused();
+    expect(votes()).toEqual([]);
+    await page.keyboard.press("Space");
+    await expect.poll(votes).toEqual(["p8"]);
+    room.push({ ...voting, me: { ...voting.me, myVote: "p8" }, votedCount: 1 });
+    await expect(tile(8)).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(tile(8)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(tile(3)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(tile(1)).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tile(9)).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(tile(1)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(votes).toEqual(["p8", "p1"]);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Pause" })).toBeFocused();
+  });
+
   test("1. Create room, join via link, and host approval", async ({ page: hostPage, browser }) => {
     // 1. Host creates a room
     await hostPage.goto("/play?action=create");
