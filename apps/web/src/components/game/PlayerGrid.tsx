@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { PlayerPublicView, RoomView } from "@game/types";
 import { connection } from "@/lib/connection";
 import AvatarTile from "@/components/common/AvatarTile";
@@ -10,6 +10,46 @@ const GONE: Partial<Record<string, string>> = {
   KICKED: "was removed by the host",
   DISCONNECTED: "lost connection",
 };
+
+// AvatarTile renders a button only for eligible suspects. Keep the whole lineup
+// at one Tab stop, even when a vote or a departing player changes the buttons.
+function voteButtons(grid: HTMLDivElement) {
+  return Array.from(grid.querySelectorAll<HTMLButtonElement>(":scope > button:enabled"));
+}
+
+function setTabStop(grid: HTMLDivElement) {
+  const buttons = voteButtons(grid);
+  const current = buttons.find((b) => b === document.activeElement)
+    ?? buttons.find((b) => b.getAttribute("aria-pressed") === "true")
+    ?? buttons[0];
+  for (const button of buttons) button.tabIndex = button === current ? 0 : -1;
+}
+
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const { key, target } = event;
+  if (!(target instanceof HTMLButtonElement) || event.altKey || event.ctrlKey || event.metaKey) return;
+
+  const buttons = voteButtons(event.currentTarget);
+  const index = buttons.indexOf(target);
+  if (index < 0) return;
+
+  let next: HTMLButtonElement | undefined;
+  if (key === "Home") next = buttons[0];
+  else if (key === "End") next = buttons[buttons.length - 1];
+  else if (key === "ArrowLeft") next = buttons[index - 1];
+  else if (key === "ArrowRight") next = buttons[index + 1];
+  else if (key === "ArrowUp" || key === "ArrowDown") {
+    // CSS picks the column count. Find the closest column in the next eligible row.
+    const direction = key === "ArrowUp" ? -1 : 1;
+    const distance = (b: HTMLButtonElement) => Math.abs(b.offsetLeft - target.offsetLeft);
+    next = buttons
+      .filter((b) => direction * (b.offsetTop - target.offsetTop) > 0)
+      .sort((a, b) => direction * (a.offsetTop - b.offsetTop) || distance(a) - distance(b))[0];
+  } else return;
+
+  event.preventDefault();
+  next?.focus();
+}
 
 /** Whoever this player had accused, once they are gone and the server has dropped the vote. */
 function useLostVote({ phase, round, me, players }: RoomView): string | null {
@@ -52,7 +92,14 @@ export default function PlayerGrid({ roomView, className }: { roomView: RoomView
         <LiveMessage message={lostVote} />
       </div>
 
-      <div className="grid auto-rows-[minmax(6.5rem,auto)] grid-cols-[repeat(auto-fill,minmax(max(4.5rem,calc((100%-2rem)/5)),1fr))] items-start justify-items-center gap-x-0.5 gap-y-1 sm:gap-x-2 [@media(max-height:700px)]:auto-rows-auto [@media(max-height:700px)]:gap-y-0">
+      <div
+        role={canVote ? "group" : undefined}
+        aria-label={canVote ? "Use arrow keys to move between suspects, Enter or Space to vote" : undefined}
+        ref={(grid) => { if (grid && canVote) setTabStop(grid); }}
+        onFocus={(event) => setTabStop(event.currentTarget)}
+        onKeyDown={moveFocus}
+        className="grid auto-rows-[minmax(6.5rem,auto)] grid-cols-[repeat(auto-fill,minmax(max(4.5rem,calc((100%-2rem)/5)),1fr))] items-start justify-items-center gap-x-0.5 gap-y-1 sm:gap-x-2 [@media(max-height:700px)]:auto-rows-auto [@media(max-height:700px)]:gap-y-0"
+      >
         {lineup.map((player) => {
           const isMe = player.id === me.id;
           const isVotedByMe = phase === "VOTING" && me.myVote === player.id;
