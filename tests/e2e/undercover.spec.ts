@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Browser } from "./fixtures";
+import { test, expect, type Page, type Browser, type BrowserContext, type Locator } from "./fixtures";
 
 // Helper to join a player through invite link and host approval
 async function addPlayerToRoom(
@@ -48,6 +48,55 @@ async function skipToVoting(hostPage: Page) {
     await expect(voting).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
 }
+
+// Playwright waits for stable elements before clicking. Check the CSS timings
+// as well, so waiting out a full entrance animation cannot make the test pass.
+async function expectReducedMotion(control: Locator) {
+  const times = await control.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.animationDuration, style.animationDelay, style.transitionDuration, style.transitionDelay]
+      .flatMap((list) => list.split(",").map((time) => Number.parseFloat(time)));
+  });
+  // Computed CSS times are in seconds. The reduced-motion rules use 0.01ms.
+  expect(Math.max(...times), `Motion timings for ${control}`).toBeLessThan(0.001);
+}
+
+test("reduced motion from the landing page through the lobby and secret card", async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const host = page.getByRole("link", { name: "Host a Room" });
+  await expectReducedMotion(host);
+  await host.click();
+
+  await page.locator("#player-name-input").fill("Host");
+  const codeDisplay = page.getByTestId("room-code");
+  await expect(codeDisplay).toHaveText(/^\S{6}$/);
+  const code = (await codeDisplay.innerText()).trim();
+  await page.getByRole("button", { name: "Go to the Room" }).click();
+  const start = page.getByRole("button", { name: "Start Game" });
+  await expectReducedMotion(start);
+
+  const guests: BrowserContext[] = [];
+  try {
+    for (const name of ["Alex", "Sam", "Kim"]) {
+      const { context } = await addPlayerToRoom(browser, page, code, name);
+      guests.push(context);
+    }
+    await start.click();
+    const show = page.getByRole("button", { name: "Show Secret Info" });
+    await show.click();
+    const card = page.getByRole("dialog");
+    await expectReducedMotion(card);
+    await expect(card.getByTestId("role-card-title")).toBeVisible();
+    await card.getByRole("button", { name: "Hide Secret Info" }).click();
+    await expect(card).toHaveCount(0);
+    await show.click();
+    await expect(card.getByTestId("role-card-title")).toBeVisible();
+    await closeSecretCard(page);
+  } finally {
+    await Promise.all(guests.map((context) => context.close()));
+  }
+});
 
 test.describe("Undercover E2E Game Suite", () => {
   test("1. Create room, join via link, and host approval", async ({ page: hostPage, browser }) => {
