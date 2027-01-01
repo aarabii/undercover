@@ -7,12 +7,12 @@ import { pinBar } from "@/lib/pinnedBars";
 import { useRescuedFocus } from "@/lib/useRescuedFocus";
 import { cn } from "@/lib/utils";
 
-const PHASES: Partial<Record<Phase, { name: string; colour: string }>> = {
-  ROLE_REVEAL: { name: "Intel Drop", colour: "bg-sky-base" },
-  DISCUSSION: { name: "Discussion", colour: "bg-lime-base" },
-  VOTING: { name: "Voting", colour: "bg-rose-base" },
-  ELIMINATION: { name: "The Verdict", colour: "bg-amber-base" },
-  MRWHITE_GUESS: { name: "Last Chance", colour: "bg-crimson-tint" },
+const PHASES: Partial<Record<Phase, { name: string; fill: string }>> = {
+  ROLE_REVEAL: { name: "Intel Drop", fill: "bg-sky-tint" },
+  DISCUSSION: { name: "Discussion", fill: "bg-sky-base" },
+  VOTING: { name: "Voting", fill: "bg-amber-base" },
+  ELIMINATION: { name: "The Verdict", fill: "bg-amber-tint" },
+  MRWHITE_GUESS: { name: "Last Chance", fill: "bg-paper" },
 };
 
 function phaseSeconds({ phase, settings }: RoomView): number {
@@ -33,7 +33,7 @@ function phaseSeconds({ phase, settings }: RoomView): number {
 /** The one place that says where the game is: phase, round, time and progress. */
 export default function PhaseBar({ roomView, className }: { roomView: RoomView; className?: string }) {
   const { phase, round, paused, endsAt, serverNow } = roomView;
-  const { name, colour } = PHASES[phase] ?? { name: "Game", colour: "bg-paper" };
+  const { name, fill } = PHASES[phase] ?? { name: "Game", fill: "bg-paper" };
   const seconds = useCountdown(endsAt, serverNow, paused);
   const total = phaseSeconds(roomView);
   const key = `${phase}-${round}`;
@@ -58,21 +58,21 @@ export default function PhaseBar({ roomView, className }: { roomView: RoomView; 
       data-testid="phase-bar"
       data-phase={phase}
       className={cn(
-        "sticky top-(--header-h,3.75rem) z-30 -mx-4 -mt-4 border-b-[3px] border-black px-4 py-1.5 text-left transition-colors duration-200 sm:mx-0 sm:mt-0 sm:rounded-base sm:border-[3px] sm:px-3 lg:static loose-bars:static",
-        paused ? "bg-canvas-fade" : colour,
+        "sticky top-(--header-h) z-bar -mx-4 -mt-4 border-b-thick border-ink px-4 py-2 text-left transition-colors sm:mx-0 sm:mt-0 sm:rounded-base sm:border-thick lg:static loose-bars:static",
+        paused ? "bg-canvas-fade" : fill,
         className
       )}
     >
       {/* Wraps when large text leaves the clock no room beside the name. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <div className="min-w-[min(9rem,100%)] flex-1">
-          <h1 ref={heading} tabIndex={-1} className="font-heading text-xl leading-6 font-black text-ink uppercase">
+          <h1 ref={heading} tabIndex={-1} className="type-title">
             {/* Remounted on each phase so the name lands with a jolt; the heading keeps focus. */}
-            <span key={key} className="inline-block origin-left animate-in zoom-in-125 duration-200">
+            <span key={key} className="inline-block origin-left animate-in zoom-in-125">
               {name}
             </span>
           </h1>
-          <p className="text-xs leading-4 font-bold text-ink">
+          <p className="text-caption font-bold">
             Round {round}
             {isVoting && ` · ${voted} of ${voters} voted`}
             {paused && " · Paused"}
@@ -80,9 +80,9 @@ export default function PhaseBar({ roomView, className }: { roomView: RoomView; 
         </div>
         <GameCountdown seconds={seconds} paused={Boolean(paused)} urgent={total > 10} />
       </div>
-      <div aria-hidden="true" className="mt-1.5 h-2 [@media(max-height:700px)]:mt-1 [@media(max-height:700px)]:h-1.5 overflow-hidden rounded-full border-2 border-black bg-paper">
+      <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full border-thin border-ink bg-paper short:mt-1">
         <div
-          className="h-full origin-left bg-ink transition-transform duration-200"
+          className="h-full origin-left bg-ink transition-transform"
           style={{ transform: `scaleX(${progress})` }}
         />
       </div>

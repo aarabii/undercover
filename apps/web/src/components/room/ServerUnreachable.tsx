@@ -7,3 +7,7 @@ export default function ServerUnreachable() {
     </StatusBanner>
   );
 }
+
+export function HostNotReady() {
+  return <StatusBanner variant="info">The host is still setting up. Knocking again every few seconds.</StatusBanner>;
+}

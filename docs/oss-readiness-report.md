@@ -134,7 +134,7 @@ Because hardcoded `aarab.me` domains were removed from `apps/server/wrangler.jso
     - `Typecheck, Unit Tests & Build`
     - `Server Integration Tests`
     - `E2E Tests (Playwright)`
-- [ ] **Tag `v0.1.0` and publish the initial GitHub Release**:
-  - `git tag -a v0.1.0 -m "v0.1.0"` and `git push origin v0.1.0`
-  - Create a GitHub Release for `v0.1.0` using the `[0.1.0]` notes from [`CHANGELOG.md`](../CHANGELOG.md).
+- [ ] **Tag `v2.0.0` and publish the first GitHub Release**:
+  - On `master`, `git tag v2.0.0` and `git push origin v2.0.0`
+  - Create a GitHub Release for `v2.0.0` using the `[2.0.0]` notes from [`CHANGELOG.md`](../CHANGELOG.md).
 - [ ] **Announce and launch**: Post on Show HN (`Show HN: Undercover – Zero-login in-person social deduction word game on Durable Objects`) and relevant Reddit communities (`r/webdev`, `r/reactjs`, `r/boardgames`, `r/opensource`).

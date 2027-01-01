@@ -7,17 +7,61 @@ export interface PatchRelease {
   version: string;
   date: string;
   title: string;
-  isLatest?: boolean;
   summary: string;
   items: PatchNoteItem[];
 }
 
+/** Newest first. The version on top is the one the website shows. */
 export const PATCH_NOTES: PatchRelease[] = [
+  {
+    version: "v2.0.0",
+    date: "January 2027",
+    title: "Operation Frosted Glass",
+    summary:
+      "A new look for the whole dossier. Panels are frosted glass, the light behind them changes with the game, and the next thing to do is easier to spot.",
+    items: [
+      {
+        type: "new",
+        text: "The light behind the page follows the game. It stays cool and blue while you talk, then warms up when it's time to vote. On a computer it follows your mouse too.",
+      },
+      {
+        type: "new",
+        text: "Panels, bars and dialogs are made of frosted glass. Turn on higher contrast on your device and they go solid.",
+      },
+      {
+        type: "new",
+        text: "A few codenames come with a face of their own. We're not telling you which.",
+      },
+      {
+        type: "improved",
+        text: "Each role keeps one colour everywhere: amber for Civilians, blue for the Undercover. Mr. White is still a blank with a dashed outline.",
+      },
+      {
+        type: "improved",
+        text: "Red now only means trouble, like an error, a kick or the last ten seconds on the clock.",
+      },
+      {
+        type: "improved",
+        text: "The clock is bigger, and explanations use larger text.",
+      },
+      {
+        type: "improved",
+        text: "Show Secret Info is bright only while you're meant to read your word. After that it steps back, so the button you need stands out.",
+      },
+      {
+        type: "improved",
+        text: "These notes are sorted by what changed, and older releases are folded away until you want them.",
+      },
+      {
+        type: "fixed",
+        text: "The spinner in the room code box no longer keeps turning after you delete a character.",
+      },
+    ],
+  },
   {
     version: "v1.3.0",
     date: "December 2026",
     title: "Reliability, Reconnecting & Mobile Overhaul",
-    isLatest: true,
     summary:
       "A major stability, security, and mobile UX update: seamless room rejoining, multi-category word selection with 840 unique word pairs, redesigned phone and desktop layouts, leaner database writes, and stronger room protection.",
     items: [
@@ -256,3 +300,5 @@ export const PATCH_NOTES: PatchRelease[] = [
     ],
   },
 ];
+
+export const CURRENT_VERSION = PATCH_NOTES[0].version;

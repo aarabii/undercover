@@ -1,30 +1,20 @@
 ---
 import BrandLogo from "./BrandLogo";
+import { Panel } from "../ui/panel";
 ---
 
-{/* Same box model as GameApp's menu card, so nothing jumps when the script takes over. */}
-<div
-  data-testid="play-skeleton"
-  aria-busy="true"
-  class="my-auto mx-auto w-full max-w-md py-4 text-center font-para"
->
+{/* Same box model as MenuScreen, so nothing jumps when the script takes over. */}
+<div data-testid="play-skeleton" aria-busy="true" class="my-auto w-full py-4">
   <span class="sr-only">Loading the game</span>
-  <div
-    data-testid="play-skeleton-card"
-    class="w-full text-left rounded-base border-[3px] border-black bg-paper text-ink shadow-[6px_6px_0px_#000]"
-  >
-    <div class="flex flex-col gap-1.5 p-6 border-b-2 border-black pb-4">
-      <div class="flex items-center justify-between">
-        <BrandLogo size="sm" showTagline={false} />
-        <div class="h-6 w-24 rounded-base border-2 border-black bg-canvas-fade"></div>
-      </div>
-      <p class="text-xs font-bold text-ink-muted uppercase tracking-wider mt-1 font-mono">
-        A game of trust, betrayal, and looking guilty for blinking.
-      </p>
+  <Panel data-testid="play-skeleton-card" className="mx-auto flex w-full max-w-md flex-col gap-4">
+    <div class="flex items-center justify-between gap-2">
+      <BrandLogo showTagline={false} />
+      <span class="h-6 w-24 max-2xs:hidden rounded-tight border-thin border-ink bg-canvas-fade"></span>
     </div>
-    <div class="p-6 space-y-4">
-      <div class="h-14 rounded-base border-[3px] border-black bg-canvas-fade animate-pulse"></div>
-      <div class="h-14 rounded-base border-[3px] border-black bg-canvas-fade animate-pulse"></div>
+    <p class="type-quip border-b-thin border-ink pb-4">A game of trust, betrayal, and looking guilty for blinking.</p>
+    <div class="flex flex-col gap-4">
+      <div class="h-14 animate-pulse rounded-base border-thick border-ink bg-canvas-fade"></div>
+      <div class="h-14 animate-pulse rounded-base border-thick border-ink bg-canvas-fade"></div>
     </div>
-  </div>
+  </Panel>
 </div>

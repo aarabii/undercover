@@ -54,8 +54,9 @@ export function SegmentedControl<T extends string | number>({
             disabled={disabled}
             onClick={() => !checked && onChange(option.value)}
             className={cn(
-              "min-h-11 min-w-11 flex-auto cursor-pointer rounded-base border-2 border-black px-3 text-xs font-black uppercase tracking-wider text-ink focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-50",
-              checked ? "bg-amber-base shadow-none translate-x-[2px] translate-y-[2px]" : "bg-paper shadow-brutal-sm hover:bg-canvas-fade"
+              "min-h-12 min-w-12 flex-auto cursor-pointer rounded-base border-thin border-ink px-2 text-caption font-bold text-ink disabled:cursor-not-allowed disabled:opacity-50",
+              // The chosen one sits pressed in, so it does not rely on colour alone
+              checked ? "translate-x-px translate-y-px bg-sky-tint" : "bg-paper shadow-brutal-sm hover:bg-canvas-fade"
             )}
           >
             {option.label}

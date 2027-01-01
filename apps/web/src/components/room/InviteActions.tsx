@@ -16,14 +16,14 @@ export default function InviteActions({ code, children }: InviteActionsProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-center gap-2">
-        <Button type="button" variant="rose" size="sm" onClick={share} className="grow gap-1.5 max-[359px]:gap-1 max-[359px]:px-1.5">
+      <div className="flex items-center justify-center gap-2 max-2xs:gap-1">
+        <Button type="button" variant="secondary" size="sm" onClick={share} className="grow max-2xs:gap-1 max-2xs:px-1">
           <Share2 aria-hidden="true" className="size-4 shrink-0" />
           Invite friends
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={copy} className="gap-1.5 max-[359px]:gap-1 max-[359px]:px-1.5">
+        <Button type="button" variant="outline" size="sm" onClick={copy} className="max-2xs:gap-1 max-2xs:px-1">
           {copied ? (
-            <Check aria-hidden="true" className="size-4 shrink-0 stroke-[3] text-lime-ink" />
+            <Check aria-hidden="true" strokeWidth={3} className="size-4 shrink-0 text-amber-ink" />
           ) : (
             <Copy aria-hidden="true" className="size-4 shrink-0" />
           )}
@@ -32,9 +32,9 @@ export default function InviteActions({ code, children }: InviteActionsProps) {
         {children}
       </div>
       {status === "failed" && (
-        <p className="text-xs font-bold text-ink">
+        <p className="type-hint">
           Your browser won't let us copy. Press and hold the link instead:{" "}
-          <span className="select-all break-all font-mono">{inviteUrl(code)}</span>
+          <span className="type-code select-all break-all">{inviteUrl(code)}</span>
         </p>
       )}
       <LiveMessage

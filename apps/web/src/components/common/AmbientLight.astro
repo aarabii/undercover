@@ -1,0 +1,12 @@
+{/* The light behind every page. Its strength and size are in styles/tokens.css. */}
+<div class="ambient-light" aria-hidden="true">
+  <div class="ambient-sky"></div>
+  <div class="ambient-amber"></div>
+  <div class="ambient-pointer"></div>
+</div>
+
+<script>
+  import { followPointer } from "../../lib/ambientLight";
+
+  followPointer(document.querySelector<HTMLElement>(".ambient-pointer")!);
+</script>

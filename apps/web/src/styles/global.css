@@ -1,125 +1,52 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./tokens.css";
 
 /* Set by lib/pinnedBars.ts when the pinned bars would take too much of the screen. */
 @custom-variant loose-bars (html[data-loose-bars] &);
 
-@theme {
-  /* Surfaces & Ink */
-  --color-border: #000000;
-  --color-input: #000000;
-  --color-ring: #000000;
-  --color-background: #FAF6EE;
-  --color-foreground: #000000;
+@utility focus-ring {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-gap);
+}
 
-  --color-canvas: #FAF6EE;
-  --color-canvas-fade: #F2ECE1;
-  --color-paper: #FFFFFF;
-  --color-ink: #000000;
-  --color-ink-muted: #52514E;
-  --color-line: #DED8CA;
+/* The -webkit- twin of each backdrop-filter is for iPhones before iOS 18. */
 
-  /* Semantic 4-Tier Palettes (Base, Shade, Tint, Fade) */
-  /* Amber (Host / Primary CTA / Timer Active) */
-  --color-amber-base: #FFC700;
-  --color-amber-shade: #E6B000;
-  --color-amber-tint: #FFE066;
-  --color-amber-fade: #FFF6CC;
-
-  /* Sky (Undercover / Join Flow / Info) */
-  --color-sky-base: #38BDF8;
-  --color-sky-shade: #0EA5E9;
-  --color-sky-tint: #7DD3FC;
-  --color-sky-fade: #E0F4FE;
-
-  /* Lime (Civilian / Victory / Active Online) */
-  --color-lime-base: #A3E635;
-  --color-lime-shade: #84CC16;
-  --color-lime-tint: #BEF264;
-  --color-lime-fade: #ECFCCB;
-
-  /* Rose (Patch Notes / Invite / Pending / Voting) */
-  --color-rose-base: #F472B6;
-  --color-rose-shade: #EC4899;
-  --color-rose-tint: #F9A8D4;
-  --color-rose-fade: #FCE7F3;
-
-  /* Crimson (Danger / Kick / Elimination / Critical Timer) */
-  --color-crimson-base: #FF5247;
-  --color-crimson-shade: #E03A2F;
-  --color-crimson-tint: #FF8A82;
-  --color-crimson-fade: #FFE5E3;
-
-  /* Mint (Self / 'YOU' Identity) */
-  --color-mint-base: #34D399;
-  --color-mint-shade: #10B981;
-  --color-mint-tint: #6EE7B7;
-  --color-mint-fade: #D1FAE5;
-
-  /* Text colours: 4.5:1 or better on white, canvas and every fade. The bright ones are for fills. */
-  --color-crimson-ink: #B3261E;
-  --color-mint-ink: #047857;
-  --color-lime-ink: #3F6212;
-  --color-sky-ink: #0369A1;
-  --color-amber-ink: #8A5A00;
-  --color-rose-ink: #BE185D;
-
-  /* Semantic Aliases for Components */
-  --color-primary: #FFC700;
-  --color-primary-foreground: #000000;
-
-  --color-secondary: #38BDF8;
-  --color-secondary-foreground: #000000;
-
-  --color-destructive: #FF5247;
-  --color-destructive-foreground: #000000;
-
-  --color-muted: #F2ECE1;
-  --color-muted-foreground: #52514E;
-
-  --color-accent: #F472B6;
-  --color-accent-foreground: #000000;
-
-  --color-card: #FFFFFF;
-  --color-card-foreground: #000000;
-
-  /* Sizing, Radius & Hard Neo-Brutalist Shadows */
-  --radius-tight: 3px;
-  --radius-base: 6px;
-
-  --shadow-brutal: 4px 4px 0px 0px #000000;
-  --shadow-brutal-sm: 2px 2px 0px 0px #000000;
-  --shadow-brutal-lg: 6px 6px 0px 0px #000000;
-
-  --shadow-brutal-lime: 4px 4px 0px 0px #84CC16;
-  --shadow-brutal-sky: 4px 4px 0px 0px #0EA5E9;
-  --shadow-brutal-amber: 4px 4px 0px 0px #E6B000;
-  --shadow-brutal-rose: 4px 4px 0px 0px #EC4899;
-  --shadow-brutal-crimson: 4px 4px 0px 0px #E03A2F;
-  --shadow-brutal-mint: 4px 4px 0px 0px #10B981;
-
-  /* Typography */
-  --font-display: var(--ff-archivo-black, sans-serif);
-  --font-heading: var(--ff-archivo-black, sans-serif);
-  --font-para: var(--ff-public-sans, sans-serif);
-  --font-mono: var(--ff-plex-mono, monospace);
+/* Pinned to an edge of the screen, with the page sliding underneath. A utility, so that it can
+   be switched off at a breakpoint (max-lg:glass-bar). */
+@utility glass-bar {
+  background-color: color-mix(in srgb, var(--color-paper) var(--glass-bar), transparent);
+  -webkit-backdrop-filter: var(--frost-panel);
+  backdrop-filter: var(--frost-panel);
 }
 
 @layer base {
-  :root {
-    --bg: #FAF6EE;
-    --text: #000000;
-    --border: #000000;
-  }
-
   body {
-    background-color: var(--bg);
-    color: var(--text);
-    font-family: var(--font-para);
     min-height: 100dvh;
     margin: 0;
     /* viewport-fit=cover draws under notches and the home indicator. */
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font-family: var(--font-para);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-ink);
+    background: radial-gradient(var(--color-line) var(--dot-size), transparent var(--dot-size)) 0 0 / var(--dot-grid-size) var(--dot-grid-size)
+      var(--color-canvas);
+  }
+
+  ::selection {
+    color: var(--color-ink);
+    background: var(--color-amber-tint);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: var(--focus-gap);
+  }
+
+  /* Headings take focus only to tell screen readers where they are. */
+  :is(h1, h2, h3, [role="heading"])[tabindex="-1"]:focus-visible {
+    outline: none;
   }
 }
 
@@ -128,35 +55,197 @@ body:has([data-slot="bottom-bar"]) {
   padding-bottom: 0;
 }
 
-/* Archivo Black ships one weight, so asking for a heavier one smears a fake bold over it. */
-.font-heading,
-.font-display {
-  font-synthesis-weight: none;
+@layer components {
+  /* ---- Type roles: what a piece of text is for, rather than how big it is ------------------- */
+
+  /* Archivo Black ships one weight, so asking for a heavier one smears a fake bold over it. */
+  .type-display,
+  .type-title,
+  .type-heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-synthesis-weight: none;
+    text-wrap: balance;
+  }
+
+  /* The loudest words on a screen: the headline, a secret word. */
+  .type-display {
+    font-size: var(--text-display);
+    line-height: var(--text-display--line-height);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  /* Names a screen or a dialog. */
+  .type-title {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  /* Names an area inside a screen. */
+  .type-heading {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  /* Small capitals over a field, a group or a number. */
+  .type-label {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 700;
+    letter-spacing: var(--tracking-label);
+    text-transform: uppercase;
+  }
+
+  /* Plain help: limits, reasons, status. */
+  .type-hint {
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    color: var(--color-ink-muted);
+  }
+
+  /* The narrator's remarks. Typewritten, so a joke never reads as an instruction. */
+  .type-quip {
+    font-family: var(--font-mono);
+    font-size: var(--text-caption);
+    line-height: var(--text-caption--line-height);
+    font-weight: 500;
+    color: var(--color-ink-muted);
+  }
+
+  /* Codes, clocks and counts: every character the same width. Add a size. */
+  .type-code {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Glass: layers that get more solid the nearer they are -------------------------------- */
+  /* `--tone` is the colour of the glass and `--glass` how much of it is kept. Every layer sets
+     both again, so a panel never passes them on to an inset. A tone-* class changes them. */
+
+  /* Lies on the page. */
+  .glass-panel {
+    --glass: var(--glass-panel);
+    --tone: var(--color-paper);
+    --tone-shadow: var(--shadow-brutal);
+    border: var(--border-width-thick) solid var(--color-ink);
+    border-radius: var(--radius-base);
+    background: var(--glass-sheen), color-mix(in srgb, var(--tone) var(--glass), transparent);
+    box-shadow: var(--tone-shadow), var(--glass-edge);
+    -webkit-backdrop-filter: var(--frost-panel);
+    backdrop-filter: var(--frost-panel);
+  }
+
+  /* Lies on a panel. It has no blur of its own: the panel has already blurred what is behind. */
+  .glass-inset {
+    --glass: var(--glass-inset);
+    --tone: var(--color-paper);
+    border: var(--border-width-thin) solid var(--color-ink);
+    border-radius: var(--radius-base);
+    background-color: color-mix(in srgb, var(--tone) var(--glass), transparent);
+    box-shadow: var(--glass-edge);
+  }
+
+  /* Floats over everything: dialogs and drawers. */
+  .glass-overlay {
+    border: var(--border-width-thick) solid var(--color-ink);
+    border-radius: var(--radius-base);
+    background-color: color-mix(in srgb, var(--color-paper) var(--glass-overlay), transparent);
+    box-shadow: var(--shadow-brutal-lg), var(--glass-edge);
+    -webkit-backdrop-filter: var(--frost-overlay);
+    backdrop-filter: var(--frost-overlay);
+  }
+
+  /* An overlay with the page's own light in two of its corners, for one tall enough to show it. */
+  .glass-lit {
+    background-image:
+      radial-gradient(circle at 100% 0, var(--color-sky-tint), transparent var(--lit-size)),
+      radial-gradient(circle at 0 100%, var(--color-amber-tint), transparent var(--lit-size));
+  }
+
+  .tone-canvas {
+    --tone: var(--color-canvas-fade);
+  }
+
+  .tone-sky {
+    --tone: var(--color-sky-fade);
+    --glass: var(--glass-toned);
+    --tone-shadow: var(--shadow-brutal-sky);
+  }
+
+  .tone-amber {
+    --tone: var(--color-amber-fade);
+    --glass: var(--glass-toned);
+    --tone-shadow: var(--shadow-brutal-amber);
+  }
+
+  /* Mr. White: an empty outline that casts no shadow. */
+  .tone-blank {
+    --tone-shadow: 0 0 0 0 transparent;
+    border-style: dashed;
+  }
+
+  /* ---- Ambient light ------------------------------------------------------------------------ */
+  /* Only opacity and transform change, so the page itself is never laid out or painted again. */
+
+  .ambient-light {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ambient-light > * {
+    position: absolute;
+    width: var(--light-size);
+    height: var(--light-size);
+    border-radius: 50%;
+    transition: opacity var(--light-fade) ease-out;
+  }
+
+  .ambient-sky {
+    top: calc(var(--light-size) * -0.32);
+    right: calc(var(--light-size) * -0.24);
+    opacity: var(--light-sky);
+    background: radial-gradient(closest-side, var(--color-sky-tint), transparent);
+  }
+
+  .ambient-amber {
+    bottom: calc(var(--light-size) * -0.4);
+    left: calc(var(--light-size) * -0.32);
+    opacity: var(--light-amber);
+    background: radial-gradient(closest-side, var(--color-amber-tint), transparent);
+  }
+
+  /* Follows the mouse. lib/ambientLight.ts moves it and switches it on. */
+  .ambient-light > .ambient-pointer {
+    top: calc(var(--light-pointer-size) / -2);
+    left: calc(var(--light-pointer-size) / -2);
+    width: var(--light-pointer-size);
+    height: var(--light-pointer-size);
+    opacity: 0;
+    background: radial-gradient(closest-side, var(--color-sky-tint), transparent);
+  }
+
+  [data-pointer-light] .ambient-pointer {
+    opacity: var(--light-pointer);
+  }
 }
 
-/* Dossier tactical dot-grid canvas background */
-.bg-dossier-grid {
-  background-image: radial-gradient(#DED8CA 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
-}
-
-/* Role identity cards */
-.card-civilian {
-  box-shadow: 4px 4px 0px 0px #84CC16 !important;
-}
-
-.card-undercover {
-  box-shadow: 4px 4px 0px 0px #0EA5E9 !important;
-}
-
-.card-mrwhite {
-  border-style: dashed !important;
-  box-shadow: none !important;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .ambient-light {
+    display: none;
+  }
 }
 
 /* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

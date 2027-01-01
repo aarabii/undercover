@@ -3,6 +3,7 @@ import type { AvatarConfig } from "@game/types";
 import { useGameStore } from "@/stores/gameStore";
 import AvatarTile from "@/components/common/AvatarTile";
 import AvatarPickerModal from "@/components/modals/AvatarPickerModal";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dices } from "lucide-react";
 import { getRandomNickname } from "@/lib/nickname";
@@ -28,11 +29,6 @@ export default function ProfileEditor({
   const activeAvatar = avatar || profile.avatar;
   const missing = !name.trim();
 
-  const handleRandomizeName = () => {
-    const randomName = getRandomNickname();
-    onNameChange(randomName);
-  };
-
   const handleSaveAvatar = (newAvatar: AvatarConfig) => {
     if (onAvatarChange) {
       onAvatarChange(newAvatar);
@@ -42,21 +38,24 @@ export default function ProfileEditor({
   };
 
   return (
-    <div className={`flex flex-col items-center gap-3 text-left min-[360px]:flex-row min-[360px]:items-start ${className}`}>
+    <div className={`flex flex-col items-center gap-2 text-left 2xs:flex-row 2xs:items-start ${className}`}>
       {/* No name or tag under it: the field beside it already says who this is. */}
       <AvatarTile
         avatar={activeAvatar}
-        name=""
+        name={name}
+        hideName
         canEdit
         actionLabel="change avatar"
         onClick={() => setPickerOpen(true)}
         className="w-20 min-w-20 shrink-0"
       />
 
-      <div className="w-full min-w-0 space-y-1.5">
-        <div className="flex justify-between items-center text-xs font-black uppercase tracking-wider text-ink font-mono">
-          <label htmlFor="player-name-input">Codename</label>
-          <span className="font-mono font-bold text-ink-muted">
+      <div className="w-full min-w-0 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="player-name-input" className="type-label">
+            Codename
+          </label>
+          <span className="type-code text-caption text-ink-muted">
             {name.length}/16
           </span>
         </div>
@@ -82,27 +81,28 @@ export default function ProfileEditor({
               onNameChange(nextName);
             }}
             placeholder="Enter a codename"
-            className="font-bold text-base h-12 pr-14 bg-paper text-ink"
+            className="pr-14"
           />
-          <button
+          <Button
             type="button"
-            onClick={handleRandomizeName}
-            className="absolute right-0.5 flex size-11 items-center justify-center rounded-base border-2 border-black bg-amber-base hover:bg-amber-tint active:translate-x-0.5 active:translate-y-0.5 shadow-[1px_1px_0px_#000] cursor-pointer transition-all text-ink focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
+            variant="outline"
+            size="icon"
+            onClick={() => onNameChange(getRandomNickname())}
+            className="absolute right-0"
             title="Roll a random codename"
             aria-label="Roll a random codename"
           >
-            <Dices aria-hidden="true" className="size-5 text-ink" />
-          </button>
+            <Dices aria-hidden="true" className="size-6" />
+          </Button>
         </div>
         <p
           id="player-name-help"
-          className={`text-xs font-medium ${missing ? "text-crimson-ink font-bold" : "text-ink-muted"}`}
+          className={missing ? "text-caption font-bold text-danger" : "type-hint"}
         >
           {missing ? "Enter a codename to continue." : "The name people shout when they accuse you."}
         </p>
       </div>
 
-      {/* Avatar Picker Modal */}
       <AvatarPickerModal
         open={pickerOpen}
         onOpenChange={setPickerOpen}

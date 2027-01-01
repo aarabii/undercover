@@ -2,12 +2,7 @@
 
 ## Supported Versions
 
-Only the latest code on the `master` branch and the current `0.1.x` release line receive security updates.
-
-| Version | Supported |
-| --- | --- |
-| `0.1.x` (`master`) | Yes |
-| `< 0.1.0` | No |
+Only the newest release and the latest code on the `master` branch receive security updates. The newest release is the version in the website's footer.
 
 ## Reporting a Vulnerability
 

@@ -6,9 +6,6 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -43,10 +40,6 @@ export default function AvatarPickerModal({
     setSeed(currentAvatar.seed || "agent");
   }, [open]);
 
-  const handleRandomize = () => {
-    setSeed(generateRandomSeed());
-  };
-
   const handleSave = () => {
     onSave({
       style,
@@ -58,41 +51,39 @@ export default function AvatarPickerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader className="border-b-2 border-black pb-3">
-          <DialogTitle className="font-heading font-black text-xl text-ink">
-            Pick Your Disguise
-          </DialogTitle>
-          <DialogDescription className="text-xs font-bold text-ink-muted">
-            Choose a disguise style and re-roll until you look reasonably innocent.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-col items-center gap-6 py-4">
-          {/* Avatar Preview */}
-          <div className="relative group">
-            <div className="size-28 rounded-full border-[3px] border-black bg-canvas p-2 shadow-brutal flex items-center justify-center overflow-hidden">
-              <div className="w-full h-full rounded-full overflow-hidden flex items-center justify-center">
-                <img
-                  src={previewUri}
-                  alt="Avatar preview"
-                  className="w-full h-full object-contain pointer-events-none select-none"
-                />
-              </div>
+      <DialogContent
+        className="max-w-md"
+        header={
+          <DialogHeader
+            title="Pick Your Disguise"
+            description="Choose a disguise style and re-roll until you look reasonably innocent."
+          />
+        }
+      >
+        <div className="flex flex-col items-center gap-6 py-2">
+          <div className="relative">
+            <div className="size-28 overflow-hidden rounded-full border-thick border-ink bg-amber-fade p-2 shadow-brutal">
+              <img
+                src={previewUri}
+                alt="Avatar preview"
+                className="pointer-events-none size-full rounded-full object-contain select-none"
+              />
             </div>
-            <button
+            <Button
               type="button"
-              onClick={handleRandomize}
-              className="absolute -bottom-2 -right-2 flex size-11 items-center justify-center rounded-full border-2 border-black bg-amber-base hover:bg-amber-tint active:translate-x-0.5 active:translate-y-0.5 shadow-[2px_2px_0px_#000] cursor-pointer transition-all text-ink focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black"
+              variant="secondary"
+              size="icon"
+              onClick={() => setSeed(generateRandomSeed())}
+              className="absolute -right-2 -bottom-2 rounded-full"
               title="Reroll disguise"
               aria-label="Reroll disguise"
             >
-              <Dices aria-hidden="true" className="size-5 text-ink" />
-            </button>
+              <Dices aria-hidden="true" className="size-6" />
+            </Button>
           </div>
 
           <div className="w-full space-y-2">
-            <span aria-hidden="true" className="block text-xs font-black uppercase tracking-wider text-ink font-mono">
+            <span aria-hidden="true" className="type-label block">
               Disguise Style
             </span>
             <SegmentedControl
@@ -104,17 +95,9 @@ export default function AvatarPickerModal({
           </div>
         </div>
 
-        <DialogFooter className="pt-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="lg"
-            onClick={handleSave}
-            className="w-full"
-          >
-            <Check className="mr-2 size-5" /> Lock In Look
-          </Button>
-        </DialogFooter>
+        <Button type="button" size="lg" onClick={handleSave} className="w-full">
+          <Check aria-hidden="true" className="size-6" /> Lock In Look
+        </Button>
       </DialogContent>
     </Dialog>
   );

@@ -34,21 +34,21 @@ export function Stepper({ label, value, min, max, onChange, step = 1, minReason,
     "aria-disabled": stuck(end),
     "aria-describedby": end && reason ? `${id}-reason` : undefined,
     // pointer-events stay on so a tap on a dead button does not fall through to what is behind it.
-    className: "aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed aria-disabled:translate-x-0 aria-disabled:translate-y-0",
+    className: "aria-disabled:pointer-events-auto aria-disabled:cursor-not-allowed aria-disabled:translate-0",
     onClick: () => !stuck(end) && onChange(Math.min(max, Math.max(min, next))),
   });
 
   return (
     <div role="group" aria-labelledby={`${id}-label`} className={cn("flex flex-col gap-1", className)}>
-      <div className="flex items-center justify-between gap-3">
-        <span id={`${id}-label`} className="min-w-0 text-sm font-bold text-ink">
+      <div className="flex items-center justify-between gap-4">
+        <span id={`${id}-label`} className="min-w-0 font-bold">
           {label}
         </span>
         <div className="flex shrink-0 items-center gap-2">
           <Button {...buttonProps(atMin, value - step)} aria-label={`Decrease ${label}`}>
             <Minus aria-hidden="true" className="size-4" />
           </Button>
-          <output aria-live="polite" aria-atomic="true" className="min-w-8 text-center font-mono text-lg font-black tabular-nums text-ink">
+          <output aria-live="polite" aria-atomic="true" className="type-code min-w-8 text-center text-title">
             <span className="sr-only">{label}: </span>
             <span data-testid={valueTestId}>{value}</span>
           </output>
@@ -57,7 +57,7 @@ export function Stepper({ label, value, min, max, onChange, step = 1, minReason,
           </Button>
         </div>
       </div>
-      <p id={`${id}-reason`} aria-live="polite" className="text-xs font-medium text-ink-muted empty:hidden">
+      <p id={`${id}-reason`} aria-live="polite" className="type-hint empty:hidden">
         {reason}
       </p>
     </div>

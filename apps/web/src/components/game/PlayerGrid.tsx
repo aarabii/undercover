@@ -3,6 +3,7 @@ import type { PlayerPublicView, RoomView } from "@game/types";
 import { connection } from "@/lib/connection";
 import AvatarTile from "@/components/common/AvatarTile";
 import { LiveMessage } from "@/components/ui/live-message";
+import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 const GONE: Partial<Record<string, string>> = {
@@ -42,17 +43,17 @@ export default function PlayerGrid({ roomView, className }: { roomView: RoomView
   const lostVote = canVote && lost ? `Vote again: ${lost} is gone.` : "";
 
   return (
-    <div className={cn("w-full rounded-base border-[3px] border-black bg-paper p-0.5 pt-1.5 text-left shadow-brutal sm:p-4", className)}>
-      <div className="mb-2 border-b-2 border-black px-1 pb-1 [@media(max-height:700px)]:mb-1">
-        <h2 className="font-heading text-sm font-black text-ink uppercase [@media(max-height:700px)]:sr-only">The Lineup</h2>
+    <Panel className={cn("w-full px-1 py-2 sm:p-6", className)}>
+      <div className="mb-2 border-b-thin border-ink px-1 pb-1 short:mb-1">
+        <h2 className="type-heading short:sr-only">The Lineup</h2>
         {/* One line in every phase, so nothing below it moves when it changes. */}
-        <p className={cn("truncate text-xs leading-4 font-bold loose-bars:whitespace-normal", lostVote ? "text-crimson-ink" : "text-ink")}>
+        <p className={cn("type-hint truncate text-ink loose-bars:whitespace-normal", lostVote && "font-bold text-danger")}>
           {lostVote || lineupStatus(roomView, lineup)}
         </p>
         <LiveMessage message={lostVote} />
       </div>
 
-      <div className="grid auto-rows-[minmax(6.5rem,auto)] grid-cols-[repeat(auto-fill,minmax(max(4.5rem,calc((100%-2rem)/5)),1fr))] items-start justify-items-center gap-x-0.5 gap-y-1 sm:gap-x-2 [@media(max-height:700px)]:auto-rows-auto [@media(max-height:700px)]:gap-y-0">
+      <div className="grid auto-rows-[minmax(6rem,auto)] grid-cols-[repeat(auto-fill,minmax(max(4.5rem,calc((100%-2rem)/5)),1fr))] items-start justify-items-center gap-y-1 sm:gap-x-2 short:auto-rows-auto short:gap-y-0">
         {lineup.map((player) => {
           const isMe = player.id === me.id;
           const isVotedByMe = phase === "VOTING" && me.myVote === player.id;
@@ -79,7 +80,7 @@ export default function PlayerGrid({ roomView, className }: { roomView: RoomView
       </div>
 
       {gone.length > 0 && (
-        <ul className="mt-2 px-1 text-xs font-bold text-ink-muted">
+        <ul className="type-hint mt-2 px-1">
           {gone.map((p) => (
             <li key={p.id}>
               {p.name} {GONE[p.eliminated!.reason]}.
@@ -88,10 +89,10 @@ export default function PlayerGrid({ roomView, className }: { roomView: RoomView
         </ul>
       )}
       {watching.length > 0 && (
-        <p className="mt-2 px-1 text-xs font-bold text-ink-muted [overflow-wrap:anywhere]">
+        <p className="type-hint mt-2 px-1 wrap-anywhere">
           Watching: {watching.map((p) => p.name).join(", ")}
         </p>
       )}
-    </div>
+    </Panel>
   );
 }

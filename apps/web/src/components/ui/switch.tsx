@@ -24,16 +24,16 @@ export function Switch({ checked, onCheckedChange, label, description, disabled,
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-base py-1.5 text-left text-ink focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-50",
+        "flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-base py-2 text-left text-ink disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
     >
       <span className="min-w-0">
-        <span id={`${id}-label`} className="block text-sm font-bold">
+        <span id={`${id}-label`} className="block font-bold">
           {label}
         </span>
         {description && (
-          <span id={`${id}-help`} className="block text-xs font-medium text-ink-muted">
+          <span id={`${id}-help`} className="type-hint block">
             {description}
           </span>
         )}
@@ -41,14 +41,14 @@ export function Switch({ checked, onCheckedChange, label, description, disabled,
       <span
         aria-hidden="true"
         className={cn(
-          "flex h-7 w-12 shrink-0 items-center rounded-full border-2 border-black px-0.5 shadow-brutal-sm",
-          checked ? "bg-lime-base" : "bg-canvas-fade"
+          "flex h-8 w-14 shrink-0 items-center justify-center rounded-full border-thin border-ink shadow-brutal-sm transition-colors",
+          checked ? "bg-sky-base" : "bg-canvas-fade"
         )}
       >
         <span
           className={cn(
-            "size-5 rounded-full border-2 border-black transition-transform",
-            checked ? "translate-x-5 bg-ink" : "translate-x-0 bg-paper"
+            "size-6 rounded-full border-thin border-ink transition-transform",
+            checked ? "translate-x-1/2 bg-ink" : "-translate-x-1/2 bg-paper"
           )}
         />
       </span>

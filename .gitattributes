@@ -1,0 +1,2 @@
+# Windows would otherwise turn line endings into its own, which the release command and the tests do not expect
+* text=auto eol=lf

@@ -1,18 +1,36 @@
-import React, { useState } from "react";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useState, type ReactNode } from "react";
+import type { Role } from "@game/types";
+import { Eye, EyeOff, RefreshCw, Sparkles } from "lucide-react";
+import { GiDiscussion, GiMagnifyingGlass, GiSecretBook, GiVote } from "react-icons/gi";
+import IconTile from "@/components/common/IconTile";
+import StepCard from "@/components/common/StepCard";
+import RulesDialog from "@/components/modals/RulesDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import RulesDialog from "@/components/modals/RulesDialog";
-import {
-  GiSpy,
-  GiHoodedFigure,
-  GiGhost,
-  GiSecretBook,
-  GiDiscussion,
-  GiVote,
-  GiMagnifyingGlass,
-} from "react-icons/gi";
-import { Eye, EyeOff, Sparkles, RefreshCw } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
+import { ROLES } from "@/lib/roles";
+import { cn } from "@/lib/utils";
+
+const ROLE_CARDS: { role: Role; badge: string; text: string; victory: string }[] = [
+  {
+    role: "CIVILIAN",
+    badge: "The Majority",
+    text: "You share the secret word with the majority. Give clues subtle enough to prove you belong, without handing the answer to Mr. White on a silver platter.",
+    victory: "Victory: Vote out every impostor before your numbers dwindle.",
+  },
+  {
+    role: "UNDERCOVER",
+    badge: "The Impostor",
+    text: "Your word is slightly off from everyone else's. Sweat quietly, echo what you hear, and aggressively accuse someone innocent.",
+    victory: "Victory: Survive until the civilians panic and do your job for you.",
+  },
+  {
+    role: "MR_WHITE",
+    badge: "Zero Intel",
+    text: "You got no word. Zero. Nod along, drop the vaguest clue humanly possible, and if caught, guess their word to steal the win.",
+    victory: "Victory: Stay alive, or steal the match with a lucky guess on your way out.",
+  },
+];
 
 const SAMPLE_PAIRS = [
   { civilian: "COFFEE", undercover: "TEA", topic: "Morning Caffeine" },
@@ -20,284 +38,194 @@ const SAMPLE_PAIRS = [
   { civilian: "INSTAGRAM", undercover: "TIKTOK", topic: "Social Feeds" },
 ];
 
-export const RolesSection: React.FC = () => {
-  const [rulesOpen, setRulesOpen] = useState(false);
-  const [pairIndex, setPairIndex] = useState(0);
-  const [revealed, setRevealed] = useState(true);
+const STEPS = [
+  {
+    title: "Private Intel",
+    Icon: GiSecretBook,
+    text: "Check your screen privately. Try not to make the 'oh no' face immediately.",
+  },
+  {
+    title: "Drop a Clue",
+    Icon: GiDiscussion,
+    text: "Say one word or short phrase. Too vague and you look guilty; too specific and Mr. White thanks you.",
+  },
+  {
+    title: "Interrogation",
+    Icon: GiMagnifyingGlass,
+    text: "Analyze who paused too long, who blinked weirdly, and who is defending the wrong person.",
+  },
+  {
+    title: "Cast Out",
+    Icon: GiVote,
+    text: "Point fingers simultaneously. The player with the most votes gets eliminated. No refunds.",
+  },
+];
 
-  const activePair = SAMPLE_PAIRS[pairIndex];
-
-  const handleNextPair = () => {
-    setPairIndex((prev) => (prev + 1) % SAMPLE_PAIRS.length);
-  };
-
+/** The name of a landing section, over a line, with its buttons on the right. */
+function SectionHeader({ children, actions }: { children: ReactNode; actions: ReactNode }) {
   return (
-    <div className="w-full space-y-12 sm:space-y-16">
-      {/* 1. Roles Grid */}
-      <div>
-        <div className="text-center max-w-xl mx-auto mb-8 space-y-2">
-          <Badge variant="primary" className="shadow-brutal-sm px-3 py-0.5 bg-amber-base text-ink">
-            THE USUAL SUSPECTS
-          </Badge>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-ink font-heading uppercase">
-            Three roles. Infinite paranoia.
-          </h2>
-          <p className="text-xs sm:text-sm font-medium text-ink-muted">
-            Privately dealt at round start. Assume everyone is looking at you weird.
-          </p>
-        </div>
+    <div className="flex flex-col items-start justify-between gap-4 border-b-thin border-ink pb-4 sm:flex-row sm:items-center">
+      <div className="space-y-1">{children}</div>
+      <div className="flex w-full flex-wrap gap-2 *:flex-auto sm:w-auto sm:shrink-0">{actions}</div>
+    </div>
+  );
+}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Civilian (Lime Shadow & Fill) */}
-          <Card className="bg-lime-fade border-[3px] border-black shadow-brutal-lime flex flex-col justify-between transition-all hover:-translate-y-1">
-            <CardHeader className="border-b-2 border-black/20 pb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="size-12 rounded-base border-2 border-black bg-lime-base flex items-center justify-center shadow-brutal-sm">
-                  <GiSpy className="size-7 text-ink" />
-                </div>
-                <Badge variant="lime" className="font-black bg-lime-base text-ink border-black">
-                  The Majority
-                </Badge>
-              </div>
-              <CardTitle className="text-2xl font-black text-ink font-heading">Civilian</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-3">
-              <p className="text-sm font-medium text-ink leading-relaxed">
-                You share the secret word with the majority. Give clues subtle enough to prove you belong, without handing the answer to Mr. White on a silver platter.
-              </p>
-              <div className="rounded-base border-2 border-black bg-paper p-3 text-xs font-bold text-ink border-l-4 border-l-lime-shade shadow-brutal-sm">
-                Victory: Vote out every impostor before your numbers dwindle.
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Undercover (Sky Shadow & Fill) */}
-          <Card className="bg-sky-fade border-[3px] border-black shadow-brutal-sky flex flex-col justify-between transition-all hover:-translate-y-1">
-            <CardHeader className="border-b-2 border-black/20 pb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="size-12 rounded-base border-2 border-black bg-sky-base flex items-center justify-center shadow-brutal-sm">
-                  <GiHoodedFigure className="size-7 text-ink" />
-                </div>
-                <Badge variant="secondary" className="font-black bg-sky-base text-ink border-black">
-                  The Impostor
-                </Badge>
-              </div>
-              <CardTitle className="text-2xl font-black text-ink font-heading">Undercover</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-3">
-              <p className="text-sm font-medium text-ink leading-relaxed">
-                Your word is slightly off from everyone else's. Sweat quietly, echo what you hear, and aggressively accuse someone innocent.
-              </p>
-              <div className="rounded-base border-2 border-black bg-paper p-3 text-xs font-bold text-ink border-l-4 border-l-sky-shade shadow-brutal-sm">
-                Victory: Survive until the civilians panic and do your job for you.
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Mr. White (Dashed Border, No Shadow) */}
-          <Card className="bg-paper border-[3px] border-dashed border-black shadow-none flex flex-col justify-between transition-all hover:-translate-y-1">
-            <CardHeader className="border-b-2 border-dashed border-black/30 pb-4">
-              <div className="flex items-center justify-between mb-3">
-                <div className="size-12 rounded-base border-2 border-dashed border-black bg-canvas-fade flex items-center justify-center shadow-none">
-                  <GiGhost className="size-7 text-ink" />
-                </div>
-                <Badge variant="outline" className="font-black border-dashed border-black bg-canvas-fade text-ink">
-                  Zero Intel
-                </Badge>
-              </div>
-              <CardTitle className="text-2xl font-black text-ink font-heading">Mr. White</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-3">
-              <p className="text-sm font-medium text-ink leading-relaxed">
-                You got no word. Zero. Nod along, drop the vaguest clue humanly possible, and if caught, guess their word to steal the win.
-              </p>
-              <div className="rounded-base border-2 border-dashed border-black bg-canvas-fade p-3 text-xs font-bold text-ink shadow-none">
-                Victory: Stay alive, or steal the match with a lucky guess on your way out.
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+function Roles() {
+  return (
+    <div>
+      <div className="mx-auto mb-8 max-w-xl space-y-2 text-center">
+        <Badge>THE USUAL SUSPECTS</Badge>
+        <h2 className="type-title">Three roles. Infinite paranoia.</h2>
+        <p className="text-ink-muted">Privately dealt at round start. Assume everyone is looking at you weird.</p>
       </div>
 
-      {/* 2. Interactive Word-Pair Evidence Preview */}
-      <div className="rounded-base border-[3px] border-black bg-paper p-5 sm:p-8 shadow-brutal space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-black pb-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Sparkles className="size-4 text-amber-shade" />
-              <span className="text-xs font-mono font-black uppercase tracking-widest text-ink-muted">
-                EXHIBIT A • SECRET INTEL PEEK
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
-              What Each Player Actually Sees
-            </h2>
-            <p className="text-xs sm:text-sm font-medium text-ink-muted">
-              Category: <span className="font-bold text-ink">{activePair.topic}</span>. Notice the subtle discrepancy.
-            </p>
-          </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+        {ROLE_CARDS.map(({ role, badge, text, victory }) => {
+          const { label, Icon, fill, tone, badge: badgeVariant } = ROLES[role];
+          return (
+            <Panel key={role} tone={tone} className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <IconTile fill={fill}>
+                  <Icon aria-hidden="true" className="size-8" />
+                </IconTile>
+                <Badge variant={badgeVariant}>{badge}</Badge>
+              </div>
+              <h3 className="type-title">{label}</h3>
+              <p>{text}</p>
+              <Panel level="inset" tone={tone === "blank" ? "blank" : "paper"} className="mt-auto text-caption font-bold">
+                {victory}
+              </Panel>
+            </Panel>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
-          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-2">
+function EvidencePanel() {
+  const [pairIndex, setPairIndex] = useState(0);
+  const [revealed, setRevealed] = useState(true);
+  const pair = SAMPLE_PAIRS[pairIndex];
+  const RevealIcon = revealed ? EyeOff : Eye;
+
+  const screens: { name: string; role: Role; badge: string; word: string; note: string }[] = [
+    {
+      name: "CIVILIAN SCREEN",
+      role: "CIVILIAN",
+      badge: "Majority (3+)",
+      word: pair.civilian,
+      note: "Gives clues to confirm fellow civilians without spilling it to Mr. White.",
+    },
+    {
+      name: "UNDERCOVER SCREEN",
+      role: "UNDERCOVER",
+      badge: "Cousin Word",
+      word: pair.undercover,
+      note: "Thinks they are normal until someone gives a clue that makes no sense.",
+    },
+    {
+      name: "MR. WHITE SCREEN",
+      role: "MR_WHITE",
+      badge: "Blank",
+      word: "[ NO WORD • WING IT ]",
+      note: "Zero clues. Pure theater. Can steal the game at the end by guessing the civilian word.",
+    },
+  ];
+
+  return (
+    <Panel className="space-y-6">
+      <SectionHeader
+        actions={
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => setRevealed(!revealed)}>
+              <RevealIcon aria-hidden="true" className="size-4" />
+              {revealed ? "Hide Words" : "Reveal Words"}
+            </Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => setRevealed(!revealed)}
-              className="w-full sm:w-auto"
-            >
-              {revealed ? <EyeOff className="size-3.5 mr-1.5" /> : <Eye className="size-3.5 mr-1.5" />}
-              <span>{revealed ? "Hide Words" : "Reveal Words"}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={handleNextPair}
-              className="w-full sm:w-auto"
+              onClick={() => setPairIndex((prev) => (prev + 1) % SAMPLE_PAIRS.length)}
               title="Next sample word pair"
             >
-              <RefreshCw className="size-3.5 mr-1.5" /> Next Example
+              <RefreshCw aria-hidden="true" className="size-4" />
+              Next Example
             </Button>
-          </div>
-        </div>
+          </>
+        }
+      >
+        <p className="type-label flex items-center gap-2 text-ink-muted">
+          <Sparkles aria-hidden="true" className="size-4 shrink-0 text-amber-ink" />
+          EXHIBIT A • SECRET INTEL PEEK
+        </p>
+        <h2 className="type-title">What Each Player Actually Sees</h2>
+        <p className="text-ink-muted">
+          Category: <span className="font-bold text-ink">{pair.topic}</span>. Notice the subtle discrepancy.
+        </p>
+      </SectionHeader>
 
-        {/* 3 Simulative Screens */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
-          {/* Civilian Screen */}
-          <div className="p-4 rounded-base border-2 border-black bg-lime-fade shadow-brutal-sm flex flex-col justify-between space-y-3">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono font-black uppercase text-ink-muted">CIVILIAN SCREEN</span>
-                <Badge variant="lime" className="bg-lime-base">Majority (3+)</Badge>
+      <div className="grid grid-cols-1 gap-4 text-center sm:grid-cols-3">
+        {screens.map(({ name, role, badge, word, note }) => (
+          <Panel key={name} level="inset" tone={ROLES[role].tone} className="flex min-w-0 flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="type-label text-left text-ink-muted">{name}</span>
+                <Badge variant={ROLES[role].badge}>{badge}</Badge>
               </div>
-              <div className="py-3 px-2 rounded-base border-2 border-black bg-paper shadow-brutal-sm font-mono font-black text-xl text-ink">
-                {revealed ? activePair.civilian : "••••••••"}
+              <div
+                className={cn(
+                  "type-code flex min-h-14 items-center justify-center rounded-base border-thin border-ink bg-paper p-2 wrap-anywhere",
+                  // The blank screen holds a remark, not a word, so it stays small.
+                  role === "MR_WHITE" ? "border-dashed text-body" : "text-title"
+                )}
+              >
+                <span className="min-w-0">{revealed ? word : "••••••••"}</span>
               </div>
             </div>
-            <p className="text-xs font-medium text-ink-muted">
-              Gives clues to confirm fellow civilians without spilling it to Mr. White.
-            </p>
-          </div>
-
-          {/* Undercover Screen */}
-          <div className="p-4 rounded-base border-2 border-black bg-sky-fade shadow-brutal-sm flex flex-col justify-between space-y-3">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono font-black uppercase text-ink-muted">UNDERCOVER SCREEN</span>
-                <Badge variant="secondary" className="bg-sky-base">Cousin Word</Badge>
-              </div>
-              <div className="py-3 px-2 rounded-base border-2 border-black bg-paper shadow-brutal-sm font-mono font-black text-xl text-ink">
-                {revealed ? activePair.undercover : "••••••••"}
-              </div>
-            </div>
-            <p className="text-xs font-medium text-ink-muted">
-              Thinks they are normal until someone gives a clue that makes no sense.
-            </p>
-          </div>
-
-          {/* Mr. White Screen */}
-          <div className="p-4 rounded-base border-2 border-dashed border-black bg-canvas-fade shadow-none flex flex-col justify-between space-y-3">
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs font-mono font-black uppercase text-ink-muted">MR. WHITE SCREEN</span>
-                <Badge variant="outline" className="border-dashed bg-paper">Blank</Badge>
-              </div>
-              <div className="py-3 px-2 rounded-base border-2 border-dashed border-black bg-paper text-ink font-mono font-bold text-sm flex items-center justify-center min-h-[52px]">
-                {revealed ? "[ NO WORD • WING IT ]" : "••••••••"}
-              </div>
-            </div>
-            <p className="text-xs font-medium text-ink-muted">
-              Zero clues. Pure theater. Can steal the game at the end by guessing the civilian word.
-            </p>
-          </div>
-        </div>
+            <p className="type-hint">{note}</p>
+          </Panel>
+        ))}
       </div>
+    </Panel>
+  );
+}
 
-      {/* 3. How a Round Works Bento */}
-      <div className="rounded-base border-[3px] border-black bg-paper p-5 sm:p-8 shadow-brutal">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 border-b-2 border-black pb-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black tracking-tight uppercase text-ink font-heading">
-              Anatomy of a Betrayal
-            </h2>
-            <p className="text-xs sm:text-sm font-medium text-ink-muted">
-              Four quick steps. 5-10 minutes per round. Weeks of trust issues.
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setRulesOpen(true)}
-            className="w-full sm:w-auto"
-          >
-            <GiSecretBook className="mr-1.5 size-4" /> Official Rulebook
+function BetrayalSteps() {
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  return (
+    <Panel tone="sky" className="space-y-6">
+      <SectionHeader
+        actions={
+          <Button type="button" variant="outline" size="sm" onClick={() => setRulesOpen(true)}>
+            <GiSecretBook aria-hidden="true" className="size-4" />
+            Official Rulebook
           </Button>
-        </div>
+        }
+      >
+        <h2 className="type-title">Anatomy of a Betrayal</h2>
+        <p className="text-ink-muted">Four quick steps. 5-10 minutes per round. Weeks of trust issues.</p>
+      </SectionHeader>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-base border-2 border-black bg-canvas shadow-brutal-sm flex flex-col justify-between">
-            <div>
-              <div className="size-8 rounded-base border-2 border-black bg-lime-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
-                1
-              </div>
-              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
-                <GiSecretBook className="size-4" /> Private Intel
-              </h3>
-              <p className="text-xs font-medium text-ink-muted">
-                Check your screen privately. Try not to make the 'oh no' face immediately.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-base border-2 border-black bg-canvas shadow-brutal-sm flex flex-col justify-between">
-            <div>
-              <div className="size-8 rounded-base border-2 border-black bg-amber-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
-                2
-              </div>
-              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
-                <GiDiscussion className="size-4" /> Drop a Clue
-              </h3>
-              <p className="text-xs font-medium text-ink-muted">
-                Say one word or short phrase. Too vague and you look guilty; too specific and Mr. White thanks you.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-base border-2 border-black bg-canvas shadow-brutal-sm flex flex-col justify-between">
-            <div>
-              <div className="size-8 rounded-base border-2 border-black bg-sky-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
-                3
-              </div>
-              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
-                <GiMagnifyingGlass className="size-4" /> Interrogation
-              </h3>
-              <p className="text-xs font-medium text-ink-muted">
-                Analyze who paused too long, who blinked weirdly, and who is defending the wrong person.
-              </p>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-base border-2 border-black bg-canvas shadow-brutal-sm flex flex-col justify-between">
-            <div>
-              <div className="size-8 rounded-base border-2 border-black bg-rose-base flex items-center justify-center font-black text-sm mb-3 shadow-brutal-sm">
-                4
-              </div>
-              <h3 className="font-black text-base text-ink mb-1 flex items-center gap-1.5 font-heading">
-                <GiVote className="size-4" /> Cast Out
-              </h3>
-              <p className="text-xs font-medium text-ink-muted">
-                Point fingers simultaneously. The player with the most votes gets eliminated. No refunds.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {STEPS.map((step, index) => (
+          <StepCard key={step.title} step={index + 1} {...step} />
+        ))}
+      </ol>
 
       <RulesDialog open={rulesOpen} onOpenChange={setRulesOpen} />
+    </Panel>
+  );
+}
+
+export default function RolesSection() {
+  return (
+    <div className="flex w-full flex-col gap-16 sm:gap-24">
+      <Roles />
+      <EvidencePanel />
+      <BetrayalSteps />
     </div>
   );
-};
-
-export default RolesSection;
+}

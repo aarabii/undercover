@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import {
   MIN_PLAYERS,
   WORD_CATEGORIES,
@@ -6,13 +6,16 @@ import {
   type Settings,
 } from "@game/types";
 import { Button } from "@/components/ui/button";
+import { FIELD } from "@/components/ui/input";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
 import CategoryPicker from "@/components/lobby/CategoryPicker";
 import RatioBar from "@/components/lobby/RatioBar";
+import { cn } from "@/lib/utils";
 import { countPairs, playerLimitBounds, roleLimit } from "@/components/lobby/limits";
-import { Clock, Lock, Pencil, ScrollText, Users } from "lucide-react";
+import { Clock, Lock, Pencil, ScrollText, Users, type LucideIcon } from "lucide-react";
 
 interface LobbySettingsProps {
   settings: Settings;
@@ -50,60 +53,62 @@ function choices(steps: number[], current: number) {
 
 const categoryLabel = (id: string) => WORD_CATEGORIES.find((c) => c.id === id)?.label ?? id;
 
-const LABEL = "block text-xs font-black uppercase tracking-wider text-ink";
-const SELECT =
-  "h-11 w-full cursor-pointer rounded-base border-2 border-black bg-paper px-3 text-base font-bold text-ink shadow-brutal-sm focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black";
+/** One line of the summary. The term is only read out; the icon stands in for it on screen. */
+function Row({ Icon, term, children }: { Icon: LucideIcon; term: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-2">
+      <dt>
+        <Icon aria-hidden="true" className="mt-1 size-4" />
+        <span className="sr-only">{term}</span>
+      </dt>
+      <dd className="min-w-0 flex-1 space-y-2">{children}</dd>
+    </div>
+  );
+}
+
+function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: ReactNode; children: ReactNode }) {
+  const Name = htmlFor ? "label" : "span";
+  return (
+    <div className="flex flex-col gap-2">
+      <Name htmlFor={htmlFor} className="type-label">
+        {label}
+      </Name>
+      {children}
+      {hint && (
+        <p aria-live="polite" className="type-hint">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function Summary({ settings, playerCount }: { settings: Settings; playerCount: number }) {
   const difficulty = DIFFICULTIES.find((d) => d.value === settings.difficulty)!.label;
   const categories = settings.categories.map(categoryLabel).join(", ");
 
   return (
-    <dl className="space-y-2.5 text-sm font-bold text-ink">
-      <div className="flex gap-2.5">
-        <dt>
-          <Users aria-hidden="true" className="mt-0.5 size-4" />
-          <span className="sr-only">Roles</span>
-        </dt>
-        <dd className="min-w-0 flex-1 space-y-2">
-          <p>
-            {settings.undercoverCount} Undercover, {settings.mrWhiteCount} Mr. White, up to{" "}
-            {settings.maxPlayers} players
-          </p>
-          {playerCount >= MIN_PLAYERS && (
-            <RatioBar players={playerCount} undercover={settings.undercoverCount} mrWhite={settings.mrWhiteCount} />
-          )}
-        </dd>
-      </div>
-      <div className="flex gap-2.5">
-        <dt>
-          <ScrollText aria-hidden="true" className="mt-0.5 size-4" />
-          <span className="sr-only">Words</span>
-        </dt>
-        <dd>
-          {difficulty} words{categories ? `: ${categories}` : ", any category"}
-        </dd>
-      </div>
-      <div className="flex gap-2.5">
-        <dt>
-          <Clock aria-hidden="true" className="mt-0.5 size-4" />
-          <span className="sr-only">Timers</span>
-        </dt>
-        <dd>
-          {duration(settings.discussionSeconds)} talk, {duration(settings.votingSeconds)} vote
-          {settings.mrWhiteCount > 0 && `, ${duration(settings.mrWhiteGuessSeconds)} last guess`}
-        </dd>
-      </div>
-      <div className="flex gap-2.5">
-        <dt>
-          <Lock aria-hidden="true" className="mt-0.5 size-4" />
-          <span className="sr-only">Privacy</span>
-        </dt>
-        <dd>
-          Roles {settings.showRoles ? "shown" : "hidden"} on cards.{" "}
-          {settings.requireApproval ? "New players need approval." : "Anyone with the code walks in."}
-        </dd>
-      </div>
+    <dl className="flex flex-col gap-2">
+      <Row Icon={Users} term="Roles">
+        <p>
+          {settings.undercoverCount} Undercover, {settings.mrWhiteCount} Mr. White, up to{" "}
+          {settings.maxPlayers} players
+        </p>
+        {playerCount >= MIN_PLAYERS && (
+          <RatioBar players={playerCount} undercover={settings.undercoverCount} mrWhite={settings.mrWhiteCount} />
+        )}
+      </Row>
+      <Row Icon={ScrollText} term="Words">
+        {difficulty} words{categories ? `: ${categories}` : ", any category"}
+      </Row>
+      <Row Icon={Clock} term="Timers">
+        {duration(settings.discussionSeconds)} talk, {duration(settings.votingSeconds)} vote
+        {settings.mrWhiteCount > 0 && `, ${duration(settings.mrWhiteGuessSeconds)} last guess`}
+      </Row>
+      <Row Icon={Lock} term="Privacy">
+        Roles {settings.showRoles ? "shown" : "hidden"} on cards.{" "}
+        {settings.requireApproval ? "New players need approval." : "Anyone with the code walks in."}
+      </Row>
     </dl>
   );
 }
@@ -127,8 +132,8 @@ function Editor({
   const full = undercoverCount + mrWhiteCount >= roles.max;
 
   return (
-    <div className="space-y-5">
-      <div className="space-y-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <Stepper
           label="Undercover"
           valueTestId="undercover-count"
@@ -147,7 +152,7 @@ function Editor({
           onChange={(value) => onChange({ mrWhiteCount: value })}
         />
         {/* Below both, so that showing it never moves the button under your thumb. */}
-        <p aria-live="polite" className="text-xs font-medium text-ink-muted empty:hidden">
+        <p aria-live="polite" className="type-hint empty:hidden">
           {full ? roles.reason : ""}
         </p>
         <Stepper
@@ -164,8 +169,7 @@ function Editor({
         )}
       </div>
 
-      <div className="space-y-1.5">
-        <span className={LABEL}>Word difficulty</span>
+      <Field label="Word difficulty" hint={DIFFICULTIES.find((d) => d.value === settings.difficulty)!.hint}>
         <SegmentedControl
           label="Word difficulty"
           options={DIFFICULTIES}
@@ -173,50 +177,37 @@ function Editor({
           onChange={(difficulty) => onChange({ difficulty })}
           className="grid grid-cols-3"
         />
-        <p aria-live="polite" className="text-xs font-medium text-ink-muted">
-          {DIFFICULTIES.find((d) => d.value === settings.difficulty)!.hint}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <span className={LABEL}>Word categories</span>
+      </Field>
+      <Field
+        label="Word categories"
+        hint={`${countPairs(settings.categories, settings.difficulty)} word pairs fit. None comes back until you have had them all.`}
+      >
         <CategoryPicker chosen={settings.categories} onChange={(categories) => onChange({ categories })} />
-        <p aria-live="polite" className="text-xs font-medium text-ink-muted">
-          {countPairs(settings.categories, settings.difficulty)} word pairs fit. None comes back until you have had them all.
-        </p>
-      </div>
-
-      <div className="space-y-1.5">
-        <span className={LABEL}>Discussion time</span>
+      </Field>
+      <Field label="Discussion time">
         <SegmentedControl
           label="Discussion time"
           options={choices(DISCUSSION_STEPS, settings.discussionSeconds)}
           value={settings.discussionSeconds}
           onChange={(discussionSeconds) => onChange({ discussionSeconds })}
-          className="[&>button]:px-1.5"
+          className="[&>button]:px-1"
         />
-      </div>
-
-      <div className="space-y-1.5">
-        <span className={LABEL}>Voting time</span>
+      </Field>
+      <Field label="Voting time">
         <SegmentedControl
           label="Voting time"
           options={choices(VOTING_STEPS, settings.votingSeconds)}
           value={settings.votingSeconds}
           onChange={(votingSeconds) => onChange({ votingSeconds })}
-          className="[&>button]:px-1.5"
+          className="[&>button]:px-1"
         />
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor={`${id}-guess`} className={LABEL}>
-          Mr. White's guess time
-        </label>
+      </Field>
+      <Field label="Mr. White's guess time" htmlFor={`${id}-guess`}>
         <select
           id={`${id}-guess`}
           value={settings.mrWhiteGuessSeconds}
           onChange={(event) => onChange({ mrWhiteGuessSeconds: Number(event.target.value) })}
-          className={SELECT}
+          className={cn(FIELD, "cursor-pointer")}
         >
           {choices(GUESS_STEPS, settings.mrWhiteGuessSeconds).map((option) => (
             <option key={option.value} value={option.value}>
@@ -224,9 +215,9 @@ function Editor({
             </option>
           ))}
         </select>
-      </div>
+      </Field>
 
-      <div className="space-y-1 border-t-2 border-black pt-3">
+      <div className="flex flex-col gap-2 border-t-thin border-ink pt-4">
         <Switch
           checked={settings.showRoles}
           onCheckedChange={(showRoles) => onChange({ showRoles })}
@@ -254,29 +245,30 @@ export default function LobbySettings({
   const open = editing && Boolean(onChange);
 
   return (
-    <section className="w-full space-y-3 rounded-base border-[3px] border-black bg-paper p-3 text-left shadow-brutal sm:p-4">
-      <div className="flex min-h-9 items-center justify-between gap-2 border-b-2 border-black pb-2">
-        <h2 className="font-heading text-sm font-black uppercase tracking-wider text-ink">House rules</h2>
-        {onChange && (
-          <Button
-            type="button"
-            variant="outline"
-            size="compact"
-            aria-expanded={open}
-            aria-label={open ? "Done editing house rules" : "Edit house rules"}
-            onClick={() => onEditingChange(!open)}
-            className="gap-1.5"
-          >
-            {!open && <Pencil aria-hidden="true" className="size-3.5" />}
-            {open ? "Done" : "Edit"}
-          </Button>
-        )}
-      </div>
+    <Panel as="section" className="flex w-full flex-col gap-4">
+      <PanelHeader
+        title="House rules"
+        action={
+          onChange && (
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              aria-expanded={open}
+              aria-label={open ? "Done editing house rules" : "Edit house rules"}
+              onClick={() => onEditingChange(!open)}
+            >
+              {!open && <Pencil aria-hidden="true" className="size-4" />}
+              {open ? "Done" : "Edit"}
+            </Button>
+          )
+        }
+      />
       {open ? (
         <Editor settings={settings} playerCount={playerCount} onChange={onChange!} />
       ) : (
         <Summary settings={settings} playerCount={playerCount} />
       )}
-    </section>
+    </Panel>
   );
 }

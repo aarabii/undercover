@@ -1,181 +1,165 @@
-import React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { PATCH_NOTES } from "@/lib/patchNotes";
-import { Button } from "@/components/ui/button";
-import { useDialogFocus } from "@/components/ui/dialog";
+import { ChevronDown, ShieldAlert, Sparkles, TrendingUp, Wrench, type LucideIcon } from "lucide-react";
+import IconTile from "@/components/common/IconTile";
 import { Badge } from "@/components/ui/badge";
-import { GiCancel, GiSecretBook } from "react-icons/gi";
-import { Sparkles, CheckCircle2, Wrench, ShieldAlert } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogCloseButton,
+  DialogOverlay,
+  DialogPortal,
+  useDialogFocus,
+} from "@/components/ui/dialog";
+import { Panel } from "@/components/ui/panel";
+import { CURRENT_VERSION, PATCH_NOTES, type PatchNoteItem, type PatchRelease } from "@/lib/patchNotes";
+
+/** The order the kinds are listed in, and how each one looks. */
+const KINDS: { type: PatchNoteItem["type"]; label: string; Icon: LucideIcon; fill: string }[] = [
+  { type: "new", label: "New", Icon: Sparkles, fill: "bg-amber-base" },
+  { type: "improved", label: "Improved", Icon: TrendingUp, fill: "bg-sky-tint" },
+  { type: "fixed", label: "Fixed", Icon: Wrench, fill: "bg-paper" },
+  { type: "security", label: "Security", Icon: ShieldAlert, fill: "bg-ink text-paper" },
+];
+
+function Changes({ items, as: Kind }: { items: PatchNoteItem[]; as: "h4" | "h5" }) {
+  return (
+    <div className="flex flex-col gap-6">
+      {KINDS.map(({ type, label, Icon, fill }) => {
+        const texts = items.filter((item) => item.type === type).map((item) => item.text);
+        if (texts.length === 0) return null;
+        return (
+          <section key={type} className="flex flex-col gap-2">
+            <Kind className="type-heading flex items-center gap-2">
+              <IconTile size="sm" fill={fill}>
+                <Icon aria-hidden="true" className="size-4" />
+              </IconTile>
+              {label}
+            </Kind>
+            <ul className="flex flex-col gap-2 border-l-thin border-ink pl-4">
+              {texts.map((text, index) => (
+                <li key={index} className="wrap-anywhere">
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The newest release: an open folder, with the version on its tab. */
+function OpenCase({ version, date, title, summary, items }: PatchRelease) {
+  return (
+    <article className="flex flex-col">
+      {/* Reversed, so that the badge goes above the tab when there is no room beside it. */}
+      <div className="flex flex-wrap-reverse items-start justify-between gap-x-1">
+        <p className="type-code ml-4 rounded-t-base border-thick border-b-0 border-ink bg-amber-base px-4 pt-1 text-title">
+          {version}
+        </p>
+        <Badge className="mb-2 rotate-2">Latest Dispatch</Badge>
+      </div>
+      <Panel level="inset" className="flex flex-col gap-6 border-thick shadow-brutal sm:p-6">
+        <div className="flex flex-col gap-2 border-b-thin border-ink pb-4 wrap-anywhere">
+          <p className="type-label text-ink-muted">{date}</p>
+          <h3 className="type-title">{title}</h3>
+          <p className="text-ink-muted">{summary}</p>
+        </div>
+        <Changes items={items} as="h4" />
+      </Panel>
+    </article>
+  );
+}
+
+/** An older release, folded until somebody asks. */
+function ClosedCase({ version, date, title, summary, items }: PatchRelease) {
+  return (
+    <Panel as="li" level="inset" className="p-0">
+      <details className="group">
+        <summary className="flex cursor-pointer scroll-my-2 list-none items-center gap-4 rounded-base p-4 hover:bg-sky-fade [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1 wrap-anywhere">
+            <span className="type-label block text-ink-muted">
+              <span className="normal-case">{version}</span> • {date}
+            </span>
+            <span className="type-heading block">{title}</span>
+          </span>
+          <ChevronDown aria-hidden="true" className="size-6 shrink-0 transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="flex flex-col gap-6 border-t-thin border-ink p-4">
+          {/* Some screen readers skip headings in a summary, and the ones below need to belong to something. */}
+          <h4 className="sr-only">
+            {version}, {title}
+          </h4>
+          <p className="text-ink-muted">{summary}</p>
+          <Changes items={items} as="h5" />
+        </div>
+      </details>
+    </Panel>
+  );
+}
 
 interface PatchNotesDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  trigger?: React.ReactNode;
 }
 
-export const PatchNotesDrawer: React.FC<PatchNotesDrawerProps> = ({
-  open,
-  onOpenChange,
-  trigger,
-}) => {
+export default function PatchNotesDrawer({ open, onOpenChange }: PatchNotesDrawerProps) {
   const focus = useDialogFocus();
+  const [latest, ...older] = PATCH_NOTES;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      {trigger && <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPortal>
+        <DialogOverlay />
 
-      <DialogPrimitive.Portal>
-        {/* Backdrop Overlay */}
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-
-        {/* Drawer Content: Slide in from right on desktop, slide up from bottom on mobile */}
+        {/* A bottom sheet on phones, a right-hand drawer from sm up. The notes scroll between the two
+            bars; with very large text the bars leave them no room, and the whole sheet scrolls. */}
         <DialogPrimitive.Content
           {...focus}
-          className={cn(
-            "fixed z-50 flex flex-col bg-canvas border-black text-ink outline-none",
-            // Mobile: Bottom sheet
-            "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-base border-t-[3px] border-x-[3px] shadow-[0px_-6px_0px_#000] duration-300",
-            // Desktop: Right side slide-over drawer
-            "sm:inset-x-auto sm:right-0 sm:top-0 sm:bottom-0 sm:h-dvh sm:max-h-dvh sm:w-[500px] sm:rounded-none sm:border-t-0 sm:border-y-0 sm:border-l-[3px] sm:shadow-[-6px_0px_0px_#000]",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out",
-            "sm:data-[state=closed]:slide-out-to-right sm:data-[state=open]:slide-in-from-right",
-            "data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
-          )}
+          className="glass-overlay glass-lit fixed inset-x-0 bottom-0 z-dialog flex max-h-[90dvh] flex-col overflow-y-auto rounded-b-none pr-[env(safe-area-inset-right)] border-x-0 border-b-0 text-ink outline-none data-[state=closed]:animate-out data-[state=open]:animate-in max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-bottom sm:top-0 sm:left-auto sm:h-dvh sm:max-h-dvh sm:w-128 sm:rounded-none sm:border-t-0 sm:border-l-thick sm:data-[state=closed]:slide-out-to-right sm:data-[state=open]:slide-in-from-right"
         >
-          {/* Top Classified Header Bar */}
-          <div className="shrink-0 p-5 sm:p-6 bg-paper border-b-[3px] border-black flex items-start justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2 max-sm:hidden">
-                <div className="size-8 rounded-base border-2 border-black bg-rose-base flex items-center justify-center shadow-brutal-sm">
-                  <GiSecretBook className="size-4 text-ink" />
-                </div>
-                <Badge variant="primary" className="bg-amber-base text-ink font-mono">
-                  DECLASSIFIED ARCHIVE
-                </Badge>
-              </div>
-
-              <DialogPrimitive.Title className="text-xl sm:text-2xl font-black tracking-tight text-ink font-heading uppercase">
-                Field Patch Notes
-              </DialogPrimitive.Title>
-
-              <DialogPrimitive.Description className="text-xs font-medium text-ink-muted max-sm:sr-only">
-                Official changelog, dossier upgrades, balance adjustments, and counter-intel updates.
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b-thick border-ink p-4 sm:p-6">
+            <div className="min-w-0">
+              <DialogPrimitive.Title className="type-title">Field Patch Notes</DialogPrimitive.Title>
+              <DialogPrimitive.Description className="type-quip">
+                What changed, and who to blame.
               </DialogPrimitive.Description>
             </div>
-
-            <DialogPrimitive.Close className="shrink-0 size-11 rounded-base border-2 border-black bg-paper text-ink shadow-brutal-sm hover:bg-black hover:text-white transition-colors focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black flex items-center justify-center cursor-pointer active:translate-x-0.5 active:translate-y-0.5">
-              <GiCancel aria-hidden="true" className="size-5" />
-              <span className="sr-only">Close patch notes</span>
-            </DialogPrimitive.Close>
+            <DialogCloseButton label="Close patch notes" />
           </div>
 
-          {/* Scrollable Changelog Timeline */}
           <div
             data-scroll-body
             tabIndex={-1}
-            className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6 bg-canvas bg-dossier-grid focus:outline-none"
+            // relative, or the hidden headings would stretch the sheet instead of this
+            className="relative flex min-h-32 flex-1 flex-col gap-8 overflow-y-auto overscroll-contain p-4 outline-none sm:p-6"
           >
-            {PATCH_NOTES.map((release) => (
-              <div
-                key={release.version}
-                className={cn(
-                  "rounded-base border-[3px] border-black bg-paper p-5 shadow-brutal space-y-3.5 transition-transform hover:-translate-y-0.5",
-                  release.isLatest && "border-[3px] border-black ring-2 ring-amber-base"
-                )}
-              >
-                {/* Release Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-base font-black text-ink">
-                      {release.version}
-                    </span>
-                    {release.isLatest && (
-                      <Badge variant="lime" className="bg-lime-base text-ink px-2 py-0.5">
-                        Latest Dispatch
-                      </Badge>
-                    )}
-                  </div>
-                  <span className="text-xs font-mono font-bold text-ink-muted">
-                    {release.date}
-                  </span>
-                </div>
+            <OpenCase {...latest} />
 
-                {/* Release Title & Summary */}
-                <div className="space-y-1">
-                  <h3 className="font-heading font-black text-base text-ink leading-tight">
-                    {release.title}
-                  </h3>
-                  <p className="text-xs font-medium text-ink-muted leading-relaxed">
-                    {release.summary}
-                  </p>
-                </div>
-
-                {/* Individual Bullet Items */}
-                <div className="space-y-2 pt-1">
-                  {release.items.map((item, idx) => {
-                    let badgeBg = "bg-lime-tint";
-                    let badgeLabel = "NEW";
-                    let Icon = Sparkles;
-
-                    if (item.type === "improved") {
-                      badgeBg = "bg-sky-tint";
-                      badgeLabel = "IMPROVED";
-                      Icon = CheckCircle2;
-                    } else if (item.type === "fixed") {
-                      badgeBg = "bg-amber-tint";
-                      badgeLabel = "FIXED";
-                      Icon = Wrench;
-                    } else if (item.type === "security") {
-                      badgeBg = "bg-rose-tint";
-                      badgeLabel = "SECURITY";
-                      Icon = ShieldAlert;
-                    }
-
-                    return (
-                      <div
-                        key={idx}
-                        className="flex flex-col items-start gap-1.5 sm:flex-row sm:gap-2.5 text-xs font-medium text-ink bg-canvas-fade/80 p-2.5 rounded-tight border border-black/20"
-                      >
-                        <span
-                          className={cn(
-                            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-tight border border-black text-xs font-black uppercase tracking-wider shrink-0 mt-0.5",
-                            badgeBg
-                          )}
-                        >
-                          <Icon aria-hidden="true" className="size-3" />
-                          <span>{badgeLabel}</span>
-                        </span>
-                        <span className="leading-snug pt-0.5">{item.text}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+            {older.length > 0 && (
+              <section className="flex flex-col gap-4">
+                <h3 className="type-label text-ink-muted">Closed cases</h3>
+                <ul className="flex flex-col gap-2">
+                  {older.map((release) => (
+                    <ClosedCase key={release.version} {...release} />
+                  ))}
+                </ul>
+              </section>
+            )}
           </div>
 
-          {/* Drawer Footer */}
-          <div className="shrink-0 p-4 bg-paper border-t-[3px] border-black flex items-center justify-between gap-3">
-            <span className="text-xs font-mono font-bold text-ink-muted hidden sm:inline">
-              Undercover v1.3.0 • Public Release
-            </span>
-
-            <DialogPrimitive.Close asChild>
-              <Button
-                type="button"
-                variant="primary"
-                size="default"
-                className="w-full sm:w-auto font-black bg-amber-base hover:bg-amber-tint text-ink border-[3px] border-black shadow-brutal-sm active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ml-auto"
-              >
+          <div className="flex shrink-0 items-center justify-between gap-4 border-t-thick border-ink p-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))] sm:px-6">
+            <span className="type-hint hidden sm:inline">Undercover {CURRENT_VERSION} • Public Release</span>
+            <DialogClose asChild>
+              <Button type="button" className="h-auto min-h-12 w-full whitespace-normal sm:w-auto">
                 Understood, Case Closed
               </Button>
-            </DialogPrimitive.Close>
+            </DialogClose>
           </div>
         </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+      </DialogPortal>
+    </Dialog>
   );
-};
-
-export default PatchNotesDrawer;
+}

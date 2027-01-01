@@ -143,3 +143,7 @@ export const useGameStore = create<GameStoreState>((set) => ({
       isInfoCardVisible: false,
     }),
 }));
+
+/** True from asking for a seat until the server answers. */
+export const useIsConnecting = () =>
+  useGameStore((s) => s.connectionStatus === "connecting" || s.connectionStatus === "reconnecting");

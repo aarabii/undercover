@@ -24,7 +24,7 @@ export function useCountdown(endsAt: number | null, serverNow: number, paused: {
 interface GameCountdownProps {
   seconds: number;
   paused: boolean;
-  /** False for phases so short that every second of them would be red. */
+  /** False for phases so short that every second of them would be marked urgent. */
   urgent: boolean;
 }
 
@@ -35,8 +35,8 @@ export default function GameCountdown({ seconds, paused, urgent }: GameCountdown
     <span
       role="timer"
       className={cn(
-        "min-w-23 shrink-0 rounded-base border-2 border-black px-2 text-center font-mono text-3xl leading-10 font-black tabular-nums",
-        paused ? "bg-canvas-fade text-ink-muted" : isCritical ? "bg-crimson-fade text-crimson-ink" : "bg-paper text-ink"
+        "type-code min-w-24 shrink-0 rounded-base border-thin border-ink px-2 text-center text-display lg:min-w-36",
+        paused ? "bg-canvas-fade text-ink-muted" : isCritical ? "bg-danger text-on-danger" : "bg-paper text-ink"
       )}
     >
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}

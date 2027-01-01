@@ -50,6 +50,9 @@ export default defineConfig({
   vite: {
     // Lets a test build run beside a dev server without rewriting its dependency cache.
     cacheDir: process.env.VITE_CACHE_DIR || undefined,
+    // The oldest browsers Tailwind 4 supports. Vite's own default drops the prefix that
+    // frosted glass needs on iPhones before iOS 18.
+    build: { cssTarget: ['chrome111', 'firefox128', 'safari16.4'] },
     plugins: [
       tailwindcss(),
       {

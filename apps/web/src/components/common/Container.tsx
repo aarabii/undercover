@@ -1,31 +1,17 @@
-import React from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface ContainerProps {
+interface ContainerProps {
   id?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
-  class?: string;
 }
 
-export const Container: React.FC<ContainerProps> = ({
-  children,
-  className,
-  class: classProp,
-  id,
-}) => {
+/** The centred column that the header, the page and the footer share. */
+export default function Container({ id, children, className }: ContainerProps) {
   return (
-    <section
-      id={id}
-      className={cn(
-        "w-full mx-auto max-w-5xl px-4 sm:px-6 font-para",
-        className,
-        classProp
-      )}
-    >
+    <section id={id} className={cn("mx-auto w-full max-w-5xl px-4 sm:px-6", className)}>
       {children}
     </section>
   );
-};
-
-export default Container;
+}

@@ -6,6 +6,7 @@ import { useGameStore } from "@/stores/gameStore";
 import AvatarTile from "@/components/common/AvatarTile";
 import { Button } from "@/components/ui/button";
 import { LiveMessage } from "@/components/ui/live-message";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Check, UserPlus, X } from "lucide-react";
 
 interface PendingRequestsPanelProps {
@@ -53,77 +54,76 @@ export default function PendingRequestsPanel({ pendingRequests }: PendingRequest
   return (
     <>
       <LiveMessage message={announcement} />
-      <section className="w-full space-y-3 rounded-base border-[3px] border-black bg-rose-fade p-3 text-left shadow-brutal sm:p-4">
-        <div className="flex min-h-9 items-center justify-between gap-2">
-          <h2 ref={heading} tabIndex={-1} className="flex items-center gap-2 outline-none font-heading text-sm font-black uppercase tracking-wider text-ink">
-            <UserPlus aria-hidden="true" className="size-4 shrink-0" />
-            At the door ({pendingRequests.length})
-          </h2>
-          {pendingRequests.length > 1 && !full && (
-            <Button
-              type="button"
-              variant="lime"
-              size="compact"
-              className="shrink-0"
-              onClick={() => pendingRequests.slice(0, seats).forEach((r) => connection.hostApprove(r.id))}
-            >
-              Approve all
-            </Button>
-          )}
-        </div>
+      {/* Tighter on the narrowest phones, so both answers fit on one row, even inside a dialog. */}
+      <Panel as="section" tone="sky" className="flex w-full flex-col gap-4 max-2xs:p-2">
+        <PanelHeader
+          headingRef={heading}
+          icon={<UserPlus aria-hidden="true" className="size-4 shrink-0" />}
+          title={`At the door (${pendingRequests.length})`}
+          action={
+            pendingRequests.length > 1 &&
+            !full && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="compact"
+                className="shrink-0"
+                onClick={() => pendingRequests.slice(0, seats).forEach((r) => connection.hostApprove(r.id))}
+              >
+                Approve all
+              </Button>
+            )
+          }
+        />
 
-        {full && (
-          <p className="text-xs font-bold text-ink">
-            The room is full. Raise the player limit or remove someone first.
-          </p>
-        )}
+        {full && <p className="font-bold">The room is full. Raise the player limit or remove someone first.</p>}
 
-        <ul className="space-y-2">
+        <ul className="flex flex-col gap-2">
           {shown.map((request) => (
-            <li
+            <Panel
+              as="li"
+              level="inset"
               key={request.id}
               data-testid={`pending-request-${request.name}`}
-              className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-base border-2 border-black bg-paper p-2 shadow-brutal-sm"
+              className="flex flex-wrap items-center gap-2 p-2"
             >
               <div aria-hidden="true" className="shrink-0">
-                <AvatarTile avatar={request.avatar} name="" size="sm" />
+                <AvatarTile avatar={request.avatar} name={request.name} hideName size="sm" />
               </div>
-              <span className="min-w-0 flex-1 text-sm font-bold text-ink [overflow-wrap:anywhere]">
-                {request.name}
-              </span>
-              <div className="flex w-full gap-3 sm:w-auto">
+              <span className="min-w-0 flex-1 font-bold wrap-anywhere">{request.name}</span>
+              <div className="flex w-full gap-2 sm:w-auto">
                 <Button
                   type="button"
-                  variant="lime"
+                  variant="secondary"
                   size="sm"
                   disabled={full}
                   onClick={() => connection.hostApprove(request.id)}
-                  className="flex-1 gap-1.5"
+                  className="flex-1 px-2"
                 >
                   <Check aria-hidden="true" className="size-4" />
                   Approve
                 </Button>
                 <Button
                   type="button"
-                  variant="subtleDanger"
+                  variant="quietDanger"
                   size="sm"
                   onClick={() => connection.hostDecline(request.id)}
-                  className="flex-1 gap-1.5"
+                  className="flex-1 px-2"
                 >
                   <X aria-hidden="true" className="size-4" />
                   Decline
                 </Button>
               </div>
-            </li>
+            </Panel>
           ))}
         </ul>
 
         {hidden > 0 && (
-          <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => setExpanded(true)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => setExpanded(true)}>
             Show {hidden} more
           </Button>
         )}
-      </section>
+      </Panel>
     </>
   );
 }

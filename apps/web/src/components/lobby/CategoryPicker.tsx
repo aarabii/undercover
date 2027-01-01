@@ -17,9 +17,9 @@ function Chip({ label, checked, onChange }: { label: string; checked: boolean; o
         className="peer absolute inset-0 size-full cursor-pointer opacity-0"
       />
       {/* The box is always there, so ticking one never moves the others. */}
-      <span className="flex min-h-10 items-center gap-1.5 rounded-base border-2 border-black bg-paper px-2.5 text-sm font-bold text-ink shadow-brutal-sm transition-colors peer-checked:bg-amber-base peer-focus-visible:outline-solid peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-black [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
-        <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center rounded-[3px] border-2 border-black bg-paper">
-          <Check className="size-3" strokeWidth={4} />
+      <span className="flex h-12 items-center gap-2 rounded-base border-thin border-ink bg-paper px-2 text-caption font-bold text-ink shadow-brutal-sm transition-colors peer-checked:bg-sky-tint peer-focus-visible:focus-ring [&_svg]:opacity-0 peer-checked:[&_svg]:opacity-100">
+        <span aria-hidden="true" className="flex size-4 shrink-0 items-center justify-center rounded-tight border-thin border-ink bg-paper">
+          <Check className="size-4 shrink-0" strokeWidth={4} />
         </span>
         {label}
       </span>

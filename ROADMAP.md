@@ -18,7 +18,7 @@ This document outlines planned, incremental improvements for Undercover. Items l
 
 ### Themes & Visuals
 
-- Dark mode token set in `apps/web/src/styles/global.css`, preserving high-contrast Neo-brutalist borders and dual-coded status indicators.
+- Dark mode token set in `apps/web/src/styles/tokens.css`, preserving high-contrast Neo-brutalist borders and dual-coded status indicators.
 
 ### Player Onboarding
 

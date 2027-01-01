@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { RoomView } from "@game/types";
 import AppHeader from "@/components/common/AppHeader";
+import { BrandMark } from "@/components/common/BrandLogo";
 import RulesDialog from "@/components/modals/RulesDialog";
 import ShareDialog from "@/components/room/ShareDialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { connection } from "@/lib/connection";
 import { pinBar } from "@/lib/pinnedBars";
 import { useGameStore } from "@/stores/gameStore";
@@ -49,23 +50,21 @@ function RoomHeader({ roomView }: { roomView: RoomView }) {
 
   return (
     <header data-in-room className="flex w-full flex-wrap items-center gap-2 select-none">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-base border-[3px] border-black bg-amber-base p-0.5 shadow-brutal-sm">
-        <img src="/favicon.svg" alt="Undercover" className="size-full" />
-      </span>
+      <BrandMark alt="Undercover" />
       <Button
         type="button"
         variant="outline"
         size="sm"
         onClick={() => setShare(true)}
         aria-label={`Invite friends: room code ${roomView.code}`}
-        className="gap-1.5 px-2 font-mono text-base tracking-widest"
+        className="type-code px-2 text-body tracking-code"
       >
         {roomView.code}
-        <Share2 aria-hidden="true" className="size-3.5 shrink-0 max-[359px]:hidden" />
+        <Share2 aria-hidden="true" className="size-4 shrink-0 max-2xs:hidden" />
       </Button>
 
       <nav className="ml-auto flex shrink-0 items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setRules(true)} className="gap-1.5">
+        <Button type="button" variant="outline" size="sm" onClick={() => setRules(true)} className="max-2xs:px-2">
           <GiSecretBook aria-hidden="true" className="size-4 shrink-0" />
           Rules
         </Button>
@@ -76,9 +75,9 @@ function RoomHeader({ roomView }: { roomView: RoomView }) {
           aria-label="Room menu"
           aria-haspopup="dialog"
           onClick={() => setMenu(true)}
-          className="w-11 px-0"
+          className="w-10 px-0"
         >
-          <Menu aria-hidden="true" className="size-5" />
+          <Menu aria-hidden="true" className="size-4" />
         </Button>
       </nav>
 
@@ -86,21 +85,26 @@ function RoomHeader({ roomView }: { roomView: RoomView }) {
       <RulesDialog open={rules} onOpenChange={setRules} />
 
       <Dialog open={menu} onOpenChange={setMenu}>
-        <DialogContent className="max-w-xs">
-          <DialogHeader className="text-left">
-            <DialogTitle>Room {roomView.code}</DialogTitle>
-            <DialogDescription>Choose carefully. People are watching.</DialogDescription>
-          </DialogHeader>
-          <Button type="button" variant="rose" onClick={() => setMenuShare(true)} className="w-full gap-2">
+        <DialogContent
+          className="max-w-xs"
+          header={
+            <DialogHeader
+              title={`Room ${roomView.code}`}
+              description="Choose carefully. People are watching."
+              descriptionClassName="type-quip"
+            />
+          }
+        >
+          <Button type="button" variant="secondary" onClick={() => setMenuShare(true)}>
             <Share2 aria-hidden="true" className="size-4" />
             Invite friends
           </Button>
-          <Button type="button" variant="subtleDanger" onClick={() => setAsking("leave")} className="w-full gap-2">
+          <Button type="button" variant="quietDanger" onClick={() => setAsking("leave")}>
             <LogOut aria-hidden="true" className="size-4" />
             Leave room
           </Button>
           {canEnd && (
-            <Button type="button" variant="subtleDanger" onClick={() => setAsking("end")} className="mt-4 w-full gap-2">
+            <Button type="button" variant="quietDanger" onClick={() => setAsking("end")}>
               <StopCircle aria-hidden="true" className="size-4" />
               End game
             </Button>

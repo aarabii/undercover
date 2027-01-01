@@ -19,6 +19,7 @@
     "build": "bun run --filter @game/web build",
     "check:boundaries": "bun run scripts/check-boundaries.ts",
     "validate:words": "bun run scripts/validate-words.ts",
+    "release": "bun run scripts/release.ts",
     "test:e2e": "playwright test",
     "test:all": "bun run test && bun run test:server && bun run test:e2e"
   },

@@ -37,7 +37,9 @@ export function BottomBar({ className, children, ...props }: React.HTMLAttribute
       ref={ref}
       data-slot="bottom-bar"
       className={cn(
-        "sticky bottom-0 z-30 flex flex-col gap-2 border-t-[3px] border-black bg-canvas pt-3 max-lg:-mx-4 max-lg:px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:static lg:border-t-0 lg:bg-transparent lg:p-0 loose-bars:static",
+        "flex flex-col gap-2 loose-bars:static",
+        "max-lg:glass-bar max-lg:sticky max-lg:bottom-0 max-lg:z-bar max-lg:-mx-4 max-lg:border-t-thick max-lg:border-ink max-lg:px-4 max-lg:pt-4 max-lg:pb-[max(--spacing(4),env(safe-area-inset-bottom))]",
+        "max-lg:short:pt-2 max-lg:short:pb-[max(--spacing(2),env(safe-area-inset-bottom))]",
         keyboardOpen && "max-lg:hidden",
         className
       )}

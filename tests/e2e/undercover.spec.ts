@@ -253,7 +253,7 @@ test.describe("Undercover E2E Game Suite", () => {
       }
       if (title?.includes("CIVILIAN") && !civilianWord) {
         // Read word
-        const wordEl = item.page.locator("div.bg-yellow-200.font-heading");
+        const wordEl = item.page.getByTestId("secret-word");
         civilianWord = (await wordEl.textContent())?.trim() || "";
       }
     }

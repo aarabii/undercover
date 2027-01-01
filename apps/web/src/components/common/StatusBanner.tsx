@@ -1,68 +1,36 @@
-import React from "react";
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-export type StatusBannerVariant = "info" | "success" | "warning" | "danger" | "neutral";
+type Variant = "info" | "success" | "warning" | "danger";
 
 interface StatusBannerProps {
-  variant?: StatusBannerVariant;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-  action?: React.ReactNode;
+  variant?: Variant;
+  children: ReactNode;
+  /** A button on the right. */
+  action?: ReactNode;
 }
 
-const variantStyles: Record<
-  StatusBannerVariant,
-  { container: string; defaultIcon: React.ReactNode }
-> = {
-  info: {
-    container: "bg-sky-fade text-ink border-sky-shade/80 shadow-[2px_2px_0px_#0EA5E9]",
-    defaultIcon: <Info className="size-4 shrink-0 text-sky-shade" />,
-  },
-  success: {
-    container: "bg-lime-fade text-ink border-lime-shade/80 shadow-[2px_2px_0px_#84CC16]",
-    defaultIcon: <CheckCircle2 className="size-4 shrink-0 text-lime-shade" />,
-  },
-  warning: {
-    container: "bg-amber-fade text-ink border-amber-shade/80 shadow-[2px_2px_0px_#E6B000]",
-    defaultIcon: <AlertTriangle className="size-4 shrink-0 text-amber-shade" />,
-  },
-  danger: {
-    container: "bg-crimson-fade text-ink border-crimson-shade/80 shadow-[2px_2px_0px_#E03A2F]",
-    defaultIcon: <XCircle className="size-4 shrink-0 text-crimson-shade" />,
-  },
-  neutral: {
-    container: "bg-canvas-fade text-ink border-black shadow-[2px_2px_0px_#000]",
-    defaultIcon: <Info className="size-4 shrink-0 text-ink-muted" />,
-  },
+// Each has its own icon, so none of them relies on colour alone
+const LOOKS: Record<Variant, { className: string; Icon: typeof Info }> = {
+  info: { className: "bg-sky-fade", Icon: Info },
+  success: { className: "bg-sky-tint", Icon: CheckCircle2 },
+  warning: { className: "bg-amber-fade", Icon: AlertTriangle },
+  danger: { className: "bg-danger text-on-danger", Icon: XCircle },
 };
 
-export const StatusBanner: React.FC<StatusBannerProps> = ({
-  variant = "info",
-  icon,
-  children,
-  className,
-  action,
-}) => {
-  const conf = variantStyles[variant];
+/** A message about what just happened, next to the thing it is about. */
+export default function StatusBanner({ variant = "info", children, action }: StatusBannerProps) {
+  const { className, Icon } = LOOKS[variant];
 
   return (
     <div
-      className={cn(
-        "w-full p-3 rounded-base border-2 text-xs font-bold flex items-center justify-between gap-2.5 transition-all text-left",
-        conf.container,
-        className
-      )}
       role="status"
+      className={cn("flex items-center gap-2 rounded-base border-thin border-ink p-2 text-left text-caption font-bold", className)}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
-        {icon !== undefined ? icon : conf.defaultIcon}
-        <div className="leading-snug break-words [overflow-wrap:anywhere]">{children}</div>
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      <div className="min-w-0 flex-1 wrap-anywhere">{children}</div>
+      {action}
     </div>
   );
-};
-
-export default StatusBanner;
+}

@@ -1,0 +1,184 @@
+/*
+ * Every design value in the website lives in this file. Change one here and it changes everywhere.
+ * Two places cannot read it: the browser bar's colour in SiteHead.astro and manifest.webmanifest
+ * repeat --color-canvas.
+ *
+ * The `initial` lines switch off Tailwind's own values, so a class outside this system (text-sm,
+ * bg-red-500, shadow-lg) simply does nothing.
+ */
+/* Small phones, and phones with the browser's own bars showing. */
+@custom-variant short (@media (max-height: 700px));
+
+@theme static {
+  --color-*: initial;
+  --text-*: initial;
+  --tracking-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --radius-*: initial;
+  --blur-*: initial;
+
+  /* ---- Colour: three families, used 60 / 30 / 10 ------------------------------------------ */
+  /* Each family runs light to dark: fade, tint, base, shade. `ink` is the one safe for text.   */
+
+  /* 60%: cream paper and black ink. Pages, panels, text, outlines. */
+  --color-paper: #FFFFFF;
+  --color-canvas: #FAF6EE;
+  --color-canvas-fade: #F2ECE1;
+  --color-line: #DED8CA;
+  --color-ink-muted: #52514E;
+  --color-ink: #000000;
+
+  /* 30%: sky. Supporting panels, selected things, the Undercover. */
+  --color-sky-fade: #E0F4FE;
+  --color-sky-tint: #7DD3FC;
+  --color-sky-base: #38BDF8;
+  --color-sky-shade: #0EA5E9;
+  --color-sky-ink: #0369A1;
+
+  /* 10%: amber. The one main action on a screen, "you", the Civilians. */
+  --color-amber-fade: #FFF6CC;
+  --color-amber-tint: #FFE066;
+  --color-amber-base: #FFC700;
+  --color-amber-shade: #E6B000;
+  --color-amber-ink: #8A5A00;
+
+  /* Outside the three: errors, ending or removing something, and the last ten seconds. Nothing else. */
+  --color-danger: #B3261E;
+  --color-on-danger: var(--color-paper);
+
+  /* Dims what lies behind a dialog, and the face of a player who is out. */
+  --color-scrim: rgb(0 0 0 / 0.4);
+
+  /* ---- Type: four sizes, each with a line height on the grid ------------------------------- */
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  /* Grows on wide screens, at the end of this file. */
+  --text-display: 2rem;
+  --text-display--line-height: 2.5rem;
+
+  /* The --ff-* names come from `fonts` in astro.config.mjs. */
+  --font-heading: var(--ff-archivo-black, sans-serif);
+  --font-para: var(--ff-public-sans, sans-serif);
+  --font-mono: var(--ff-plex-mono, monospace);
+
+  --tracking-squeezed: -0.06em;
+  --tracking-tight: -0.02em;
+  --tracking-label: 0.08em;
+  --tracking-code: 0.1em;
+
+  /* ---- Space: an 8-point grid ------------------------------------------------------------- */
+  /* One step is 4 px. Use even steps (p-2 = 8 px, p-4 = 16 px, p-6 = 24 px). The single odd
+     step allowed is 1, for the 4 px between an icon and its label. */
+  --spacing: 0.25rem;
+
+  /* Added to Tailwind's sm, md, lg and xl. Below 2xs are the narrowest phones. */
+  --breakpoint-2xs: 22.5rem;
+  --breakpoint-xs: 26.25rem;
+
+  /* ---- Shape ------------------------------------------------------------------------------ */
+  --border-width-hair: 1px;
+  --border-width-thin: 2px;
+  --border-width-thick: 3px;
+
+  --radius-tight: 4px;
+  --radius-base: 8px;
+
+  --shadow-brutal-sm: 2px 2px 0 0 var(--color-ink);
+  --shadow-brutal: 4px 4px 0 0 var(--color-ink);
+  --shadow-brutal-lg: 8px 8px 0 0 var(--color-ink);
+  --shadow-brutal-sky: 4px 4px 0 0 var(--color-sky-shade);
+  --shadow-brutal-amber: 4px 4px 0 0 var(--color-amber-shade);
+
+  /* ---- Layers, from back to front ---------------------------------------------------------- */
+  --z-index-above: 1;
+  --z-index-bar: 30;
+  --z-index-header: 40;
+  --z-index-dialog: 50;
+  --z-index-notice: 60;
+
+  /* ---- Motion ----------------------------------------------------------------------------- */
+  /* tw-animate-css uses the same for dialogs. */
+  --default-transition-duration: 150ms;
+
+  --blur-panel: 16px;
+  --blur-overlay: 24px;
+}
+
+:root {
+  --focus-ring: var(--border-width-thick) solid var(--color-ink);
+  --focus-gap: 2px;
+
+  /* ---- Glass: how much of its own colour each layer keeps. The rest shows what is behind. --- */
+  --glass-bar: 80%;
+  --glass-panel: 64%;
+  --glass-inset: 72%;
+  --glass-overlay: 92%;
+  /* Sky and amber glass keep more of their colour, or a glow behind would turn amber green. */
+  --glass-toned: 88%;
+  /* What the glass does to the light behind it. */
+  --frost-panel: blur(var(--blur-panel)) saturate(160%);
+  --frost-overlay: blur(var(--blur-overlay)) saturate(160%);
+  /* The light that catches the top edge, and the sheen across the surface. */
+  --glass-edge: inset 0 2px 0 0 rgb(255 255 255 / 0.9);
+  --glass-sheen: linear-gradient(135deg, rgb(255 255 255 / 0.56), rgb(255 255 255 / 0) 48%);
+
+  /* ---- Ambient light: soft glows behind the page ------------------------------------------- */
+  --light-sky: 0.88;
+  --light-amber: 0.24;
+  --light-pointer: 0.48;
+  --light-size: max(48rem, 72vw);
+  --light-pointer-size: 24rem;
+  /* How far the light reaches into a lit drawer. */
+  --lit-size: 24rem;
+  --light-fade: 800ms;
+  --dot-grid-size: 1.5rem;
+  --dot-size: 1.25px;
+
+  /* ---- Layout ------------------------------------------------------------------------------- */
+  /* The left column of a game on a wide screen. */
+  --game-sidebar: 22rem;
+  /* Overwritten by PlayHeader and RoomNotices with the real heights. */
+  --header-h: 3.75rem;
+  --notice-height: 0px;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --text-display: 3rem;
+    --text-display--line-height: 3.5rem;
+  }
+}
+
+/* The game sets the mood: cool while people talk, warm when they have to act. */
+[data-mood="talk"] {
+  --light-sky: 1;
+  --light-amber: 0.08;
+}
+
+[data-mood="act"] {
+  --light-sky: 0.4;
+  --light-amber: 0.64;
+}
+
+[data-mood="reveal"] {
+  --light-sky: 0.8;
+  --light-amber: 0.4;
+}
+
+/* Solid panels for anyone who asks for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass-bar: 100%;
+    --glass-panel: 100%;
+    --glass-inset: 100%;
+    --glass-overlay: 100%;
+    --glass-toned: 100%;
+  }
+}

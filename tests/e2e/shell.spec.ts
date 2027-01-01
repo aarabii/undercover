@@ -189,6 +189,34 @@ test.describe("Shell, menu and forms", () => {
     }
   });
 
+  test("the patch notes unfold old releases by keyboard, and fit very large text", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    const drawer = page.getByRole("dialog");
+    await expect(async () => {
+      await page.getByRole("button", { name: /Updates/ }).click();
+      await expect(drawer).toBeVisible({ timeout: 500 });
+    }).toPass();
+    const hidden = () => drawer.evaluate((el) => el.scrollHeight - el.clientHeight);
+    expect(await hidden()).toBe(0);
+
+    const old = drawer.locator("summary").first();
+    await old.focus();
+    await page.keyboard.press("Enter");
+    await expect(drawer.locator("details").first()).toHaveAttribute("open", "");
+    expect(await hidden()).toBe(0);
+
+    await page.addStyleTag({ content: "html { font-size: 32px }" });
+    for (const part of [drawer, drawer.locator("[data-scroll-body]")]) {
+      await expect.poll(() => part.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    const close = drawer.getByRole("button", { name: "Understood, Case Closed" });
+    await close.scrollIntoViewIfNeeded();
+    await expect(close).toBeInViewport({ ratio: 0.9 });
+    await close.click();
+    await expect(drawer).toHaveCount(0);
+  });
+
   test("the landing page has no tiny text or tap targets, down to 320 px", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");

@@ -1,0 +1,33 @@
+---
+import "../styles/global.css";
+import type { ComponentProps } from "astro/types";
+import SiteHead from "../components/common/SiteHead.astro";
+import AmbientLight from "../components/common/AmbientLight.astro";
+import Container from "../components/common/Container";
+import AppFooter from "../components/common/AppFooter";
+
+interface Props {
+  head: ComponentProps<typeof SiteHead>;
+  /** The id of the box inside the header bar. */
+  headerId: string;
+}
+
+const { head, headerId } = Astro.props;
+---
+
+<html lang="en">
+  <SiteHead {...head} />
+  <body class="flex min-h-screen flex-col">
+    <AmbientLight />
+
+    <div class="glass-bar sticky top-0 z-header border-b-thick border-ink">
+      <Container id={headerId} className="py-4">
+        <slot name="header" />
+      </Container>
+    </div>
+
+    <slot />
+
+    <AppFooter client:load />
+  </body>
+</html>

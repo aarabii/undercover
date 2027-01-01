@@ -1,5 +1,7 @@
 import type { EliminationRecord, EliminationResult, PlayerPublicView } from "@game/types";
 import AvatarTile from "@/components/common/AvatarTile";
+import { RoleTag } from "@/components/common/Tag";
+import { Panel } from "@/components/ui/panel";
 import { Scale } from "lucide-react";
 
 interface EliminationResultCardProps {
@@ -14,12 +16,6 @@ const REASONS: Record<EliminationRecord["reason"], string> = {
   KICKED: "Removed by the host. No appeal.",
 };
 
-const ROLES = {
-  CIVILIAN: { label: "Civilian", colour: "bg-lime-base" },
-  UNDERCOVER: { label: "Undercover", colour: "bg-sky-base" },
-  MR_WHITE: { label: "Mr. White", colour: "bg-paper border-dashed" },
-};
-
 export default function EliminationResultCard({ lastElimination, players }: EliminationResultCardProps) {
   if (!lastElimination) return null;
 
@@ -30,48 +26,39 @@ export default function EliminationResultCard({ lastElimination, players }: Elim
   const ordered = [...records].sort((a, b) => Number(b.reason === "VOTED") - Number(a.reason === "VOTED"));
 
   return (
-    <div className="flex w-full flex-col gap-3 animate-in fade-in duration-200">
+    <div className="flex w-full flex-col gap-4 animate-in fade-in">
       {isTie && (
-        <div className="rounded-base border-[3px] border-black bg-amber-fade p-4 text-center shadow-brutal">
-          <Scale aria-hidden="true" className="mx-auto size-8 text-ink" />
-          <h2 className="font-heading text-xl font-black text-ink uppercase">TIE — Nobody Eliminated</h2>
-          <p className="text-xs font-bold text-ink-muted">
+        <Panel tone="amber" className="flex flex-col items-center gap-2 text-center">
+          <Scale aria-hidden="true" className="size-8" />
+          <h2 className="type-heading">TIE — Nobody Eliminated</h2>
+          <p className="type-quip">
             A deadlock. Nobody could agree on who looked the shadiest. Everyone survives to lie another round.
           </p>
-        </div>
+        </Panel>
       )}
 
       {ordered.map((record) => {
         const player = players.find((p) => p.id === record.id);
         if (!player) return null;
-        const identity = record.role ? ROLES[record.role] : null;
         return (
-          <div
-            key={record.id}
-            className="flex items-center gap-3 rounded-base border-[3px] border-black bg-paper p-3 text-left shadow-brutal"
-          >
+          <Panel key={record.id} className="flex items-center gap-4 text-left">
             <span className="w-16 shrink-0">
-              <AvatarTile avatar={player.avatar} name="" isEliminated size="sm" />
+              <AvatarTile avatar={player.avatar} name={player.name} hideName isEliminated size="sm" />
             </span>
             <div className="min-w-0 space-y-1">
-              <h2 className="font-heading text-lg leading-6 font-black text-ink uppercase [overflow-wrap:anywhere]">
-                {player.name} is out
-              </h2>
-              {identity && (
-                <p className="text-xs font-bold text-ink">
-                  Actual identity:{" "}
-                  <span className={`inline-block rounded-tight border-2 border-black px-1.5 font-heading uppercase ${identity.colour}`}>
-                    {identity.label}
-                  </span>
+              <h2 className="type-heading wrap-anywhere">{player.name} is out</h2>
+              {record.role && (
+                <p className="text-caption font-bold">
+                  Actual identity: <RoleTag role={record.role} />
                 </p>
               )}
-              <p className="text-xs font-bold text-ink-muted">
+              <p className="type-quip">
                 {record.reason === "VOTED" && record.role === "MR_WHITE"
                   ? "Voted out. Mr. White gets one last guess."
                   : REASONS[record.reason]}
               </p>
             </div>
-          </div>
+          </Panel>
         );
       })}
     </div>

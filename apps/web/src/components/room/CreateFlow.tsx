@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { useGameStore } from "@/stores/gameStore";
+import { useGameStore, useIsConnecting } from "@/stores/gameStore";
 import { connection } from "@/lib/connection";
 import { reserveRoom } from "@/lib/reservation";
 import { getReservation } from "@/lib/storage";
@@ -7,9 +7,13 @@ import { errorCopy } from "@/lib/errorCopy";
 import RoomCodeShare from "@/components/room/RoomCodeShare";
 import ProfileEditor from "@/components/modals/ProfileEditor";
 import StatusBanner from "@/components/common/StatusBanner";
-import ServerUnreachable from "@/components/room/ServerUnreachable";
+import NoticeCard from "@/components/common/NoticeCard";
+import ServerUnreachable, { HostNotReady } from "@/components/room/ServerUnreachable";
+import FlowHeader from "@/components/room/FlowHeader";
+import EnterRoomButton from "@/components/room/EnterRoomButton";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Loader2, ArrowLeft } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
+import { Loader2 } from "lucide-react";
 
 interface CreateFlowProps {
   initialCode?: string;
@@ -25,7 +29,7 @@ export default function CreateFlow({ initialCode, onBack }: CreateFlowProps) {
   const widgetRef = useRef<HTMLDivElement>(null);
   const isCreating = !code && !createError;
   const roomGone = error?.code === "ROOM_NOT_FOUND";
-  const isBusy = connectionStatus === "connecting" || connectionStatus === "reconnecting";
+  const isBusy = useIsConnecting();
 
   useEffect(() => {
     if (code) return;
@@ -58,100 +62,49 @@ export default function CreateFlow({ initialCode, onBack }: CreateFlowProps) {
   };
 
   return (
-    <div className="w-full max-w-md mx-auto space-y-5">
-      {/* Top Navigation Row */}
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onBack}
-          className="flex items-center gap-1.5"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          <span>Back to Menu</span>
-        </Button>
-        <h1 className="font-heading text-lg font-black text-ink">Host a room</h1>
-      </div>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6 short:gap-4">
+      <FlowHeader title="Host a room" onBack={onBack} />
 
       {isCreating ? (
-        <div className="p-8 text-center bg-paper border-[3px] border-black rounded-base shadow-brutal space-y-3">
-          <Loader2 className="size-8 animate-spin mx-auto text-ink" />
-          <p className="font-heading font-black text-lg text-ink">
-            Securing a room code. Sabotaging trust...
-          </p>
+        <NoticeCard
+          as="h2"
+          icon={<Loader2 className="size-8 animate-spin" />}
+          title="Securing a room code. Sabotaging trust..."
+        >
           {/* Cloudflare's bot check draws itself here */}
           <div ref={widgetRef} className="flex justify-center empty:hidden" />
-        </div>
+        </NoticeCard>
       ) : createError ? (
-        <div role="alert" className="p-6 text-center bg-crimson-fade border-[3px] border-black rounded-base shadow-brutal space-y-4">
-          <p className="font-heading font-black text-crimson-ink text-lg">Room Creation Failed</p>
-          <p className="text-xs font-bold text-ink">{createError}</p>
-          <Button
-            type="button"
-            variant="primary"
-            size="default"
-            onClick={retry}
-          >
+        <NoticeCard role="alert" as="h2" title="Room Creation Failed" text={createError}>
+          <Button type="button" onClick={retry}>
             Give It Another Shot
           </Button>
-        </div>
+        </NoticeCard>
       ) : roomGone ? (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <StatusBanner variant="danger">{errorCopy(error!)}</StatusBanner>
-          <Button type="button" size="lg" variant="primary" className="w-full" onClick={createAnother}>
+          <Button type="button" size="lg" className="w-full" onClick={createAnother}>
             Create a new room
           </Button>
         </div>
       ) : (
         <>
-          <form onSubmit={handleGoToRoom} className="space-y-5">
-            {/* Profile Section */}
-            <div className="rounded-base border-[3px] border-black bg-paper p-4 shadow-brutal sm:p-6">
+          <form onSubmit={handleGoToRoom} className="flex flex-col gap-6 short:gap-4">
+            <Panel>
               <ProfileEditor name={name} onNameChange={setName} />
-            </div>
+            </Panel>
 
             {connectionStatus === "reconnecting" && <ServerUnreachable />}
 
-            {hostNotReady && (
-              <StatusBanner variant="info">
-                The host is still setting up. Knocking again every few seconds.
-              </StatusBanner>
-            )}
+            {hostNotReady && <HostNotReady />}
 
-            {/* Error Message banner */}
             {error && <StatusBanner variant="danger">{errorCopy(error)}</StatusBanner>}
 
-            {/* Go to the Room CTA Button */}
-            <Button
-              type="submit"
-              size="lg"
-              variant="primary"
-              disabled={!name.trim() || isBusy}
-              className="w-full flex items-center justify-center gap-2"
-            >
-              {isBusy ? (
-                <>
-                  <Loader2 className="size-5 animate-spin" />
-                  <span>
-                    {connectionStatus === "reconnecting"
-                      ? "Still Trying..."
-                      : hostNotReady
-                        ? "Waiting on the Host..."
-                        : "Taking Your Seat..."}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>Go to the Room</span>
-                  <ArrowRight className="size-5" />
-                </>
-              )}
-            </Button>
+            <EnterRoomButton disabled={!name.trim() || isBusy} busyText="Taking Your Seat..." />
           </form>
 
           {/* After the form, so a host on a small phone meets their name and the button first */}
-          <RoomCodeShare code={code} variant="full" />
+          <RoomCodeShare code={code} />
         </>
       )}
     </div>

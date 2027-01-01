@@ -20,22 +20,22 @@ export function ConfirmDialog({
   description,
   confirmLabel,
   cancelLabel = "Cancel",
-  confirmVariant = "destructive",
+  confirmVariant = "danger",
   onConfirm,
 }: ConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent role="alertdialog" hideClose className="max-w-sm">
         <DialogTitle className="wrap-anywhere">{title}</DialogTitle>
-        <DialogDescription className="wrap-anywhere">{description}</DialogDescription>
-        <div className="flex flex-col gap-3 pt-2 sm:flex-row-reverse">
+        <DialogDescription className="text-body wrap-anywhere">{description}</DialogDescription>
+        <div className="flex flex-col gap-4 sm:flex-row-reverse">
           {/* Cancel comes first in the DOM and holds focus, so Enter never destroys anything by accident. */}
           <Button
             type="button"
             variant="outline"
             data-autofocus
             onClick={() => onOpenChange(false)}
-            className="h-auto min-h-11 w-full whitespace-normal sm:order-2"
+            className="h-auto min-h-12 w-full whitespace-normal sm:order-2"
           >
             {cancelLabel}
           </Button>
@@ -46,7 +46,7 @@ export function ConfirmDialog({
               onOpenChange(false);
               onConfirm();
             }}
-            className="h-auto min-h-11 w-full whitespace-normal sm:order-1"
+            className="h-auto min-h-12 w-full whitespace-normal sm:order-1"
           >
             {confirmLabel}
           </Button>

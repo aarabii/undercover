@@ -175,16 +175,16 @@ New players joining a room often need a quick reference explaining the differenc
 - **Labels:** `help wanted`, `enhancement`
 
 #### Context
-Undercover uses a high-contrast Neo-brutalist palette built on warm off-white surfaces (`--color-canvas`, `--color-paper`), deep ink borders (`--color-ink`), and hard offset shadows. Defining a cohesive dark mode token set in `global.css` (and an optional theme toggle in `AppHeader.tsx`) will make late-night party sessions comfortable on OLED and low-light screens while preserving the sharp brutalist aesthetic.
+Undercover uses a high-contrast Neo-brutalist palette built on warm off-white surfaces (`--color-canvas`, `--color-paper`), deep ink borders (`--color-ink`), and hard offset shadows. Defining a cohesive dark mode token set in `tokens.css` (and an optional theme toggle in `AppHeader.tsx`) will make late-night party sessions comfortable on OLED and low-light screens while preserving the sharp brutalist aesthetic.
 
 #### Acceptance Criteria
-- Define dark-mode CSS custom properties in `apps/web/src/styles/global.css` (under `[data-theme="dark"]` and/or `@media (prefers-color-scheme: dark)`) for surfaces, text, borders, hard shadows, and role accent badges.
+- Define dark-mode CSS custom properties in `apps/web/src/styles/tokens.css` (under `[data-theme="dark"]` and/or `@media (prefers-color-scheme: dark)`) for surfaces, text, borders, hard shadows, and role accent badges.
 - Maintain WCAG AA contrast ratios for all body text, role badges, and button states in dark mode.
 - Add a theme toggle control in `apps/web/src/components/common/AppHeader.tsx` that persists user preference in `localStorage`.
 - Document the dark mode color tokens and contrast guidelines in `docs/design-system.md`.
 
 #### Exact Files to Touch
-- `apps/web/src/styles/global.css`
+- `apps/web/src/styles/tokens.css`
 - `apps/web/src/components/common/AppHeader.tsx`
 - `docs/design-system.md`
 

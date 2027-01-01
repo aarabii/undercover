@@ -5,22 +5,19 @@ import { getReservation, getStoredRoomCredentials } from "@/lib/storage";
 import { roomCodeFromPath, showPlayAddress, showRoomAddress } from "@/lib/address";
 import { useWakeLock } from "@/lib/wakeLock";
 import { useScreenFocus } from "@/lib/useScreenFocus";
+import { setMood } from "@/lib/ambientLight";
 import { ErrorBoundary } from "@/components/common/ErrorScreen";
 import RejoinScreen from "@/components/room/RejoinScreen";
 import RoomNotices from "@/components/room/RoomNotices";
 import CreateFlow from "@/components/room/CreateFlow";
 import JoinFlow from "@/components/room/JoinFlow";
+import MenuScreen from "@/components/screens/MenuScreen";
 import PendingScreen from "@/components/screens/PendingScreen";
 import StatusNoticeScreen from "@/components/screens/StatusNoticeScreen";
 import LobbyScreen from "@/components/lobby/LobbyScreen";
 import WaitingScreen from "@/components/screens/WaitingScreen";
 import InGameScreen from "@/components/game/InGameScreen";
 import { ROOM_CODE_LENGTH } from "@game/types";
-import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardDescription, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { BrandLogo } from "@/components/common/BrandLogo";
-import { GiPadlock, GiEntryDoor } from "react-icons/gi";
 
 interface Route {
   mode: "menu" | "create" | "join" | "rejoin";
@@ -62,15 +59,7 @@ export default function GameApp() {
 }
 
 function Screens({ initialRoute }: { initialRoute: Route }) {
-  const {
-    roomView,
-    declined,
-    kicked,
-    replaced,
-    roomClosed,
-    refusal,
-    hostNotReady,
-  } = useGameStore();
+  const { roomView, declined, kicked, replaced, roomClosed, refusal, hostNotReady } = useGameStore();
 
   const [route, setRoute] = useState(initialRoute);
   const [seenRefusal, setSeenRefusal] = useState<Refusal | null>(null);
@@ -117,6 +106,9 @@ function Screens({ initialRoute }: { initialRoute: Route }) {
     )
   );
 
+  const phase = terminal ? undefined : roomView?.phase;
+  useEffect(() => setMood(phase), [phase]);
+
   const backToMenu = () => {
     connection.disconnect();
     useGameStore.getState().resetGame();
@@ -141,47 +133,25 @@ function Screens({ initialRoute }: { initialRoute: Route }) {
   useScreenFocus(screen, screenRef);
 
   const renderScreen = () => {
-    // 1. Terminal / Disconnected / Notice states
-    if (terminal) {
-      return <StatusNoticeScreen onHome={() => goTo("menu")} />;
-    }
+    if (terminal) return <StatusNoticeScreen onHome={() => goTo("menu")} />;
 
-    // 2. Connected Room View handling
     if (roomView) {
-      // If pending host approval
-      if (roomView.me.status === "pending") {
-        return <PendingScreen />;
-      }
-
-      // If waiting spectator
-      if (roomView.me.status === "waiting") {
-        return <WaitingScreen roomView={roomView} />;
-      }
-
-      // Lobby Phase
-      if (roomView.phase === "LOBBY") {
-        return <LobbyScreen roomView={roomView} />;
-      }
-
-      // In-game Phases (ROLE_REVEAL, DISCUSSION, VOTING, ELIMINATION, MRWHITE_GUESS, GAME_OVER)
+      if (roomView.me.status === "pending") return <PendingScreen />;
+      if (roomView.me.status === "waiting") return <WaitingScreen roomView={roomView} />;
+      if (roomView.phase === "LOBBY") return <LobbyScreen roomView={roomView} />;
       return <InGameScreen roomView={roomView} />;
     }
 
-    // 3. Pre-connection Flow States
-    if (route.mode === "rejoin") {
-      return <RejoinScreen code={route.code} hostNotReady={hostNotReady} onBack={backToMenu} />;
+    switch (route.mode) {
+      case "rejoin":
+        return <RejoinScreen code={route.code} hostNotReady={hostNotReady} onBack={backToMenu} />;
+      case "create":
+        return <CreateFlow initialCode={route.code} onBack={backToMenu} />;
+      case "join":
+        return <JoinFlow initialCode={route.code} isLockedCode={route.locked} onBack={backToMenu} />;
+      default:
+        return <MenuScreen onHost={() => goTo("create")} onJoin={() => goTo("join")} />;
     }
-
-    if (route.mode === "create") {
-      return <CreateFlow initialCode={route.code} onBack={backToMenu} />;
-    }
-
-    if (route.mode === "join") {
-      return <JoinFlow initialCode={route.code} isLockedCode={route.locked} onBack={backToMenu} />;
-    }
-
-    // 4. Default Menu Mode
-    return renderMenu();
   };
 
   return (
@@ -192,48 +162,4 @@ function Screens({ initialRoute }: { initialRoute: Route }) {
       </div>
     </>
   );
-
-  function renderMenu() {
-    return (
-      <div className="mx-auto w-full max-w-md text-center font-para">
-        <Card className="w-full text-left bg-paper border-[3px] border-black shadow-[6px_6px_0px_#000]">
-          <CardHeader className="border-b-2 border-black pb-4">
-            <div className="flex items-center justify-between">
-              <div role="heading" aria-level={1}>
-                <BrandLogo size="sm" showTagline={false} />
-              </div>
-              <Badge variant="primary" className="bg-amber-base text-ink">No Login</Badge>
-            </div>
-            <CardDescription className="text-xs font-bold text-ink-muted uppercase tracking-wider mt-1 font-mono">
-              A game of trust, betrayal, and looking guilty for blinking.
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="space-y-4 pt-6">
-            <Button
-              type="button"
-              size="lg"
-              variant="primary"
-              onClick={() => goTo("create")}
-              className="w-full flex items-center justify-center gap-2"
-            >
-              <GiPadlock aria-hidden="true" className="size-5 shrink-0" />
-              <span>Host a Room</span>
-            </Button>
-
-            <Button
-              type="button"
-              size="lg"
-              variant="secondary"
-              onClick={() => goTo("join")}
-              className="w-full flex items-center justify-center gap-2"
-            >
-              <GiEntryDoor aria-hidden="true" className="size-5 shrink-0" />
-              <span>Join Room by Code</span>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
 }

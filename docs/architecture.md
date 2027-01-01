@@ -69,9 +69,10 @@ undercover/
 │   │   ├── src/
 │   │   │   ├── components/           # room/, lobby/, game/, screens/, ui/, GameApp.tsx
 │   │   │   ├── lib/                  # connection.ts (WebSocket), REST API, storage, avatars
+│   │   │   ├── layouts/              # PageLayout.astro (head, header bar, ambient light, footer)
 │   │   │   ├── pages/                # index.astro (landing/SEO), play.astro (SPA shell)
 │   │   │   ├── stores/               # gameStore.ts (Zustand reactive game state)
-│   │   │   └── styles/               # global.css (Tailwind v4 design tokens)
+│   │   │   └── styles/               # tokens.css (every design value), global.css (the classes made of them)
 │   │   ├── astro.config.mjs
 │   │   ├── vercel.json               # /r/:code rewrite to /play, CSP & headers
 │   │   └── package.json

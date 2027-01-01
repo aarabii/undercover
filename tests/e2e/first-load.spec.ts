@@ -137,6 +137,20 @@ test("a style that fails to load shows the fallback and is retried", async ({ pa
   await expect.poll(async () => (await preview.getAttribute("src"))!.length).toBeGreaterThan(1000);
 });
 
+test("the easter egg works under the content security policy, without a request", async ({ page }) => {
+  await page.goto(`${origin}/play?action=join`);
+  const face = page.getByTestId("player-tile").locator("img");
+  await page.locator("#player-name-input").fill("Ann");
+  await expect(face).toHaveAttribute("src", drawn);
+
+  const requests: string[] = [];
+  page.on("request", (request) => !request.url().startsWith("data:") && requests.push(request.url()));
+  await page.locator("#player-name-input").fill("Aarab");
+  await expect(face).toHaveAttribute("src", /^data:image\/jpeg/);
+  await expect.poll(() => face.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(150);
+  expect(requests).toEqual([]);
+});
+
 test("fonts are self-hosted and load under the content security policy", async ({ page }) => {
   const problems: string[] = [];
   const external: string[] = [];

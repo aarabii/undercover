@@ -14,7 +14,7 @@ export default function RoomScreen({ children, className }: RoomScreenProps) {
   return (
     <div
       className={cn(
-        "mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 font-para lg:max-w-none [&>[data-slot=bottom-bar]]:mt-auto",
+        "mx-auto flex w-full max-w-xl flex-1 flex-col gap-4 lg:max-w-none [&>[data-slot=bottom-bar]]:mt-auto",
         className
       )}
     >

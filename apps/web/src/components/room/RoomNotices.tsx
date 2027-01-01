@@ -25,7 +25,7 @@ function useNoticeHost() {
     const measure = () => root.style.setProperty("--notice-height", `${floating ? host.offsetHeight : 0}px`);
     const place = () => {
       floating = document.body.hasAttribute("data-scroll-locked");
-      host.className = floating ? "pointer-events-auto fixed inset-x-0 top-0 z-60 bg-paper" : "";
+      host.className = floating ? "pointer-events-auto fixed inset-x-0 top-0 z-notice bg-paper" : "";
       host.toggleAttribute("data-floating", floating);
       (floating ? document.body : header).appendChild(host);
       measure();
@@ -71,7 +71,7 @@ export default function RoomNotices() {
   }, [error, setError]);
 
   const content = (
-    <div className="w-full font-para text-ink">
+    <div className="w-full text-ink">
       {/* Always mounted: screen readers ignore live regions that appear with their text */}
       <p role="status" aria-live="polite" className="sr-only" data-testid="connection-status">
         {stage === "quiet" ? "" : "Connection lost. Reconnecting."}
@@ -79,7 +79,7 @@ export default function RoomNotices() {
       {stage !== "quiet" && (
         <div
           data-testid="connection-bar"
-          className="flex items-center justify-center gap-2 border-t-2 border-black bg-amber-base px-3 py-1.5 text-xs font-black"
+          className="flex items-center justify-center gap-2 border-t-thin border-ink bg-amber-base px-4 py-2 text-caption font-black"
         >
           <Loader2 aria-hidden className="size-4 animate-spin" />
           <span aria-hidden>Reconnecting...</span>
@@ -101,13 +101,14 @@ export default function RoomNotices() {
         {error && (
           <div
             data-testid="room-message"
-            className="flex items-center justify-between gap-2 border-y-2 border-black bg-crimson-fade px-3 py-1 text-xs font-bold"
+            className="flex items-center justify-between gap-2 border-y-thin border-ink bg-danger px-4 py-1 text-caption font-bold text-on-danger"
           >
             <span className="mx-auto">{errorCopy(error)}</span>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
+              className="shrink-0"
               aria-label="Dismiss message"
               onClick={() => setError(null)}
             >

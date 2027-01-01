@@ -1,15 +1,18 @@
-import { useState, useEffect } from "react";
-import { useGameStore } from "@/stores/gameStore";
+import { useState, useEffect, type ReactNode } from "react";
+import { useGameStore, useIsConnecting } from "@/stores/gameStore";
 import { connection } from "@/lib/connection";
 import { checkRoom, type RoomStatus } from "@/lib/api";
 import { getStoredRoomCredentials } from "@/lib/storage";
 import { errorCopy } from "@/lib/errorCopy";
 import ProfileEditor from "@/components/modals/ProfileEditor";
 import StatusBanner from "@/components/common/StatusBanner";
-import ServerUnreachable from "@/components/room/ServerUnreachable";
+import ServerUnreachable, { HostNotReady } from "@/components/room/ServerUnreachable";
+import FlowHeader from "@/components/room/FlowHeader";
+import EnterRoomButton from "@/components/room/EnterRoomButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowRight, Loader2, ArrowLeft } from "lucide-react";
+import { Panel } from "@/components/ui/panel";
+import { Loader2 } from "lucide-react";
 
 const ROOM_ERRORS = new Set(["ROOM_NOT_FOUND", "ROOM_LOCKED", "ROOM_FULL", "BANNED"]);
 
@@ -78,6 +81,7 @@ export default function JoinFlow({
       };
     } else {
       setRoomStatus(null);
+      setIsChecking(false);
     }
   }, [code, checkAttempt]);
 
@@ -89,8 +93,7 @@ export default function JoinFlow({
     connection.connect(code);
   };
 
-  const isBusy = connectionStatus === "connecting" || connectionStatus === "reconnecting";
-  const isUnreachable = connectionStatus === "reconnecting";
+  const isBusy = useIsConnecting();
 
   // Refusals about the room itself belong under the code box, the rest by the button
   const roomError = banned
@@ -111,33 +114,41 @@ export default function JoinFlow({
     banned ||
     Boolean(!hasSeat && roomStatus && (roomStatus.locked || roomStatus.full));
 
-  return (
-    <div className="w-full max-w-md mx-auto space-y-5">
-      {/* Top Navigation Row */}
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onBack}
-          className="flex items-center gap-1.5"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          <span>Back to Menu</span>
-        </Button>
-        <h1 className="font-heading text-lg font-black text-ink">Join a room</h1>
-      </div>
+  // What to say under the code box. The order of the checks matters.
+  const lookupMessage = (): { variant: "info" | "success" | "warning" | "danger"; text: string; action?: ReactNode } | null => {
+    if (roomError && !lookupSaysMissing) return { variant: "danger", text: errorCopy(roomError) };
+    if (!hasStatus || !roomStatus) return null;
+    if (roomStatus.error) {
+      return {
+        variant: "warning",
+        text: roomStatus.error,
+        action: (
+          <Button type="button" variant="outline" size="sm" onClick={() => setCheckAttempt((n) => n + 1)}>
+            Try again
+          </Button>
+        ),
+      };
+    }
+    if (!roomStatus.exists) return { variant: "danger", text: "No room with that code. Check your spelling or host your own." };
+    if (hasSeat && (roomStatus.locked || roomStatus.full)) {
+      return { variant: "info", text: "You already have a seat. Walk right back in." };
+    }
+    if (roomStatus.locked) return { variant: "danger", text: "Room is locked. The host is having trust issues." };
+    if (roomStatus.full) return { variant: "warning", text: "Room at capacity. No more seats at this interrogation table." };
+    if (roomStatus.inGame) {
+      return { variant: "info", text: "Game already started. You'll spectate until the current round finishes." };
+    }
+    return { variant: "success", text: "Room found. Proceed at your own risk." };
+  };
+  const lookup = lookupMessage();
 
-      <form
-        onSubmit={handleJoin}
-        className="space-y-5 [@media(max-height:700px)]:[&_:is(input,button)]:scroll-mb-24"
-      >
-        {/* Code Input Card */}
-        <div className="space-y-3 rounded-base border-[3px] border-black bg-paper p-4 shadow-brutal sm:p-6">
-          <label
-            htmlFor="room-code-input"
-            className="block text-xs font-black uppercase tracking-wider text-ink text-center font-mono"
-          >
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6 short:gap-4">
+      <FlowHeader title="Join a room" onBack={onBack} />
+
+      <form onSubmit={handleJoin} className="flex flex-col gap-6 short:gap-4 short:[&_:is(input,button)]:scroll-mb-24">
+        <Panel className="flex flex-col gap-4">
+          <label htmlFor="room-code-input" className="type-label block text-center">
             Enter the 6-character room code
           </label>
 
@@ -157,113 +168,49 @@ export default function JoinFlow({
               onChange={(e) => handleCodeChange(e.target.value)}
               placeholder="ABCXYZ"
               maxLength={6}
-              className="font-mono text-center tracking-widest text-3xl font-black uppercase h-14 bg-canvas-fade border-[3px] border-black text-ink"
+              className="type-code h-16 bg-paper text-center text-display tracking-code"
             />
             {isChecking && (
-              <div className="absolute right-3 top-4">
+              <div className="absolute inset-y-0 right-4 flex items-center">
                 <Loader2 className="size-6 animate-spin text-ink-muted" />
               </div>
             )}
           </div>
 
-          {/* 6-Slot Character Progress Dots */}
-          <div aria-hidden="true" className="flex items-center justify-center gap-1.5 pt-0.5">
+          {/* One dot per character typed */}
+          <div aria-hidden="true" className="flex h-2 items-center justify-center gap-2">
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className={`h-1.5 rounded-full transition-all ${
-                  i < code.length
-                    ? "w-5 bg-sky-base border border-black"
-                    : "w-2.5 bg-line border border-black/30"
+                className={`h-2 rounded-full border-hair transition-all ${
+                  i < code.length ? "w-6 border-ink bg-sky-base" : "w-2 border-ink/30 bg-line"
                 }`}
               />
             ))}
           </div>
 
           <div id="room-code-status" className="empty:hidden">
-            {roomError && !lookupSaysMissing ? (
-              <StatusBanner variant="danger">{errorCopy(roomError)}</StatusBanner>
-            ) : hasStatus && roomStatus ? (
-              roomStatus.error ? (
-                <StatusBanner
-                  variant="warning"
-                  action={
-                    <Button type="button" variant="outline" size="sm" onClick={() => setCheckAttempt((n) => n + 1)}>
-                      Try again
-                    </Button>
-                  }
-                >
-                  {roomStatus.error}
-                </StatusBanner>
-              ) : !roomStatus.exists ? (
-                <StatusBanner variant="danger">
-                  No room with that code. Check your spelling or host your own.
-                </StatusBanner>
-              ) : hasSeat && (roomStatus.locked || roomStatus.full) ? (
-                <StatusBanner variant="info">You already have a seat. Walk right back in.</StatusBanner>
-              ) : roomStatus.locked ? (
-                <StatusBanner variant="danger">
-                  Room is locked. The host is having trust issues.
-                </StatusBanner>
-              ) : roomStatus.full ? (
-                <StatusBanner variant="warning">
-                  Room at capacity. No more seats at this interrogation table.
-                </StatusBanner>
-              ) : roomStatus.inGame ? (
-                <StatusBanner variant="info">
-                  Game already started. You'll spectate until the current round finishes.
-                </StatusBanner>
-              ) : (
-                <StatusBanner variant="success">
-                  Room found. Proceed at your own risk.
-                </StatusBanner>
-              )
-            ) : null}
+            {lookup && (
+              <StatusBanner variant={lookup.variant} action={lookup.action}>
+                {lookup.text}
+              </StatusBanner>
+            )}
           </div>
-        </div>
+        </Panel>
 
-        {/* Profile Section */}
-        <div className="rounded-base border-[3px] border-black bg-paper p-4 shadow-brutal sm:p-6">
+        <Panel>
           <ProfileEditor name={name} onNameChange={setName} />
-        </div>
+        </Panel>
 
-        {isUnreachable && <ServerUnreachable />}
+        {connectionStatus === "reconnecting" && <ServerUnreachable />}
 
-        {hostNotReady && (
-          <StatusBanner variant="info">
-            The host is still setting up. Knocking again every few seconds.
-          </StatusBanner>
-        )}
+        {hostNotReady && <HostNotReady />}
 
         {error && !roomError && <StatusBanner variant="danger">{errorCopy(error)}</StatusBanner>}
 
         {/* On short phones it stays in view while the form scrolls behind it. */}
-        <div className="[@media(max-height:700px)]:sticky [@media(max-height:700px)]:bottom-0 [@media(max-height:700px)]:z-10 [@media(max-height:700px)]:-mx-1 [@media(max-height:700px)]:bg-canvas [@media(max-height:700px)]:px-1 [@media(max-height:700px)]:py-3">
-          <Button
-            type="submit"
-            size="lg"
-            variant="secondary"
-            disabled={isJoinDisabled}
-            className="w-full flex items-center justify-center gap-2"
-          >
-            {isBusy ? (
-              <>
-                <Loader2 className="size-5 animate-spin" />
-                <span>
-                  {connectionStatus === "reconnecting"
-                    ? "Still Trying..."
-                    : hostNotReady
-                      ? "Waiting on the Host..."
-                      : "Sneaking In..."}
-                </span>
-              </>
-            ) : (
-              <>
-                <span>Go to the Room</span>
-                <ArrowRight className="size-5" />
-              </>
-            )}
-          </Button>
+        <div className="short:sticky short:bottom-0 short:z-above short:-mx-4 short:px-4 short:py-4 short:glass-bar">
+          <EnterRoomButton disabled={isJoinDisabled} busyText="Sneaking In..." />
         </div>
       </form>
     </div>

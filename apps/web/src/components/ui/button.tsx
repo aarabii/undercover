@@ -1,37 +1,40 @@
 import * as React from "react";
 import { cn, cva, type VariantProps } from "@/lib/utils";
 
-// The ::after box keeps the touch area at 44x44 even when a caller makes the button look smaller.
 const buttonVariants = cva(
-  "relative after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-11 after:min-w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] inline-flex items-center justify-center whitespace-nowrap rounded-base border-black font-bold tracking-wide no-underline transition-colors select-none cursor-pointer focus-visible:outline-solid focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-black disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none disabled:translate-x-0 disabled:translate-y-0 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:shadow-none",
+  [
+    "relative inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-base border-ink font-bold no-underline select-none",
+    "transition active:translate-x-px active:translate-y-px active:shadow-none",
+    // Keeps the touch area at 48x48 even when the button looks smaller
+    "after:absolute after:top-1/2 after:left-1/2 after:size-full after:min-h-12 after:min-w-12 after:-translate-1/2 after:content-['']",
+    "disabled:pointer-events-none disabled:opacity-50 disabled:shadow-none",
+    "aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:shadow-none",
+  ],
   {
     variants: {
-      variant: {
-        primary: "bg-amber-base hover:bg-amber-tint text-ink",
-        secondary: "bg-sky-base hover:bg-sky-tint text-ink",
-        default: "bg-lime-base hover:bg-lime-tint text-ink",
-        lime: "bg-lime-base hover:bg-lime-tint text-ink",
-        rose: "bg-rose-base hover:bg-rose-tint text-ink",
-        destructive: "bg-crimson-base hover:bg-crimson-tint text-ink",
-        danger: "bg-crimson-base hover:bg-crimson-tint text-ink",
-        outline: "bg-paper hover:bg-canvas-fade text-ink",
-        subtleDanger: "bg-paper text-crimson-ink hover:bg-crimson-fade",
-        ghost: "border-transparent shadow-none hover:bg-black/10 active:bg-black/20",
-        link: "border-none shadow-none text-ink underline-offset-4 hover:underline p-0 h-auto",
-      },
       size: {
-        lg: "h-14 px-8 text-base font-black border-[3px] shadow-brutal active:translate-x-[3px] active:translate-y-[3px] active:shadow-none",
-        default: "h-11 px-5 py-2 text-sm font-bold border-[3px] shadow-brutal active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",
-        sm: "h-11 px-3 text-xs font-bold border-2 shadow-brutal-sm active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none",
-        compact: "h-9 px-3 text-xs font-bold border-2 shadow-brutal-sm active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none",
-        icon: "size-11 border-[3px] shadow-brutal active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",
-        "icon-sm": "size-9 border-2 shadow-brutal-sm active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none",
+        lg: "h-14 border-thick px-6 text-body font-black shadow-brutal",
+        default: "h-12 border-thick px-4 text-body shadow-brutal",
+        sm: "h-10 border-thin px-4 text-caption shadow-brutal-sm",
+        compact: "h-8 border-thin px-2 text-caption shadow-brutal-sm",
+        icon: "size-12 border-thick shadow-brutal-sm",
+        "icon-sm": "size-8 border-thin shadow-brutal-sm",
+      },
+      // After size, so that a variant can drop the shadow
+      variant: {
+        /** The one main action on a screen. */
+        primary: "bg-amber-base text-ink hover:bg-amber-tint",
+        /** Everything else that moves things forward. */
+        secondary: "bg-sky-base text-ink hover:bg-sky-tint",
+        outline: "bg-paper text-ink hover:bg-canvas-fade",
+        /** Ends or removes something, after a question has been asked. */
+        danger: "bg-danger text-on-danger hover:bg-danger/80",
+        /** Leads to such a question. It darkens under the pointer as a warning. */
+        quietDanger: "bg-paper text-danger hover:bg-danger hover:text-on-danger",
+        ghost: "border-transparent shadow-none hover:bg-ink/10",
       },
     },
-    defaultVariants: {
-      variant: "primary",
-      size: "default",
-    },
+    defaultVariants: { variant: "primary", size: "default" },
   }
 );
 
@@ -41,7 +44,7 @@ export type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> &
     asChild?: boolean;
   };
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, children, ...props }, ref) => {
     const classes = buttonVariants({ variant, size, className });
 
@@ -63,5 +66,3 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   }
 );
 Button.displayName = "Button";
-
-export { Button, buttonVariants };

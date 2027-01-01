@@ -1,5 +1,6 @@
 import type { RoomView } from "@game/types";
 import RoomScreen from "@/components/common/RoomScreen";
+import { Panel } from "@/components/ui/panel";
 import PhaseBar from "@/components/game/PhaseBar";
 import RoleCard from "@/components/game/RoleCard";
 import PlayerGrid from "@/components/game/PlayerGrid";
@@ -8,8 +9,6 @@ import EliminationResultCard from "@/components/game/EliminationResultCard";
 import MrWhiteGuessScreen from "@/components/game/MrWhiteGuessScreen";
 import GameOverScreen from "@/components/game/GameOverScreen";
 import { caughtMrWhite, missNews } from "@/components/game/news";
-
-const NOTE = "rounded-base border-2 border-black bg-paper p-3 text-center";
 
 /** Everything between Start Game and the rematch, for players and spectators alike. */
 export default function InGameScreen({ roomView }: { roomView: RoomView }) {
@@ -21,23 +20,21 @@ export default function InGameScreen({ roomView }: { roomView: RoomView }) {
 
   return (
     // From lg the lineup gets its own column; the last row takes up its height.
-    <RoomScreen className="gap-3 [@media(max-height:700px)]:gap-2 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:items-start lg:gap-x-6">
+    <RoomScreen className="gap-2 lg:grid lg:grid-cols-[var(--game-sidebar)_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_auto_1fr] lg:items-start lg:gap-x-6 lg:gap-y-4">
       <PhaseBar roomView={roomView} className="lg:col-start-1 lg:row-start-1" />
 
       <div className="empty:hidden lg:col-start-1 lg:row-start-2">
         {me.status === "waiting" ? (
-          <div className={NOTE}>
-            <h2 className="font-heading text-lg font-black text-ink uppercase">Round in Progress</h2>
-            <p className="text-xs font-bold text-ink-muted">
-              Grab some popcorn and watch the accusations fly. You're in from the next game.
-            </p>
-          </div>
+          <Panel className="text-center">
+            <h2 className="type-heading">Round in Progress</h2>
+            <p className="type-quip">Grab some popcorn and watch the accusations fly. You're in from the next game.</p>
+          </Panel>
         ) : me.status === "eliminated" && phase !== "MRWHITE_GUESS" ? (
-          <p className={`${NOTE} text-sm font-bold text-ink`}>
-            {caught ? "Caught. You get one guess at their word. Start thinking." : "You're out. Watch, and keep a straight face."}
-          </p>
+          <Panel className="text-center">
+            <p>{caught ? "Caught. You get one guess at their word. Start thinking." : "You're out. Watch, and keep a straight face."}</p>
+          </Panel>
         ) : (
-          phase !== "MRWHITE_GUESS" && <RoleCard card={me.card} className="!max-w-none" />
+          phase !== "MRWHITE_GUESS" && <RoleCard card={me.card} isMainAction={phase === "ROLE_REVEAL"} />
         )}
       </div>
 
@@ -47,10 +44,10 @@ export default function InGameScreen({ roomView }: { roomView: RoomView }) {
         )}
         {phase === "MRWHITE_GUESS" && <MrWhiteGuessScreen roomView={roomView} />}
         {phase === "DISCUSSION" && (missed || me.status === "active") && (
-          <div className={`${NOTE} space-y-1 text-sm font-bold text-ink`}>
-            {missed && <p className="font-black">{missed}</p>}
+          <Panel className="space-y-2 text-center">
+            {missed && <p className="font-bold">{missed}</p>}
             {me.status === "active" && <p>Take turns giving one clue about your word. Don't say the word itself.</p>}
-          </div>
+          </Panel>
         )}
       </div>
 

@@ -107,6 +107,10 @@ Format commit messages and pull request titles using [Conventional Commits](http
 - `refactor: ...`
 - `chore: ...`
 
+### Versions
+
+Add a line under `## [Unreleased]` in [`CHANGELOG.md`](./CHANGELOG.md) for anything worth telling someone about. [`docs/versioning.md`](./docs/versioning.md) explains how the version number grows and how to make a release.
+
 ### Pull Request Checklist
 
 Before opening or marking a pull request ready for review, verify that:

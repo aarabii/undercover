@@ -1,71 +1,44 @@
 ---
-import "../styles/global.css";
-import SiteHead from "../components/common/SiteHead.astro";
+import PageLayout from "../layouts/PageLayout.astro";
 import Container from "../components/common/Container";
 import AppHeader from "../components/common/AppHeader";
-import AppFooter from "../components/common/AppFooter";
 import LandingActions from "../components/landing/LandingActions";
 import RolesSection from "../components/landing/RolesSection";
 import { Badge } from "../components/ui/badge";
-import { Shield } from "lucide-react";
 ---
 
-<html lang="en">
-  <SiteHead
-    title="Undercover | Social Deduction Word Game"
-    description="A real-time, zero-login social deduction word game for groups and calls. Civilians vs Undercover vs Mr. White. Built with neo-brutalism design."
-    ogTitle="Undercover — Social Deduction Word Game"
-    twitterTitle="Undercover | Social Deduction Word Game"
-    ogDescription="Find the impostor before they find you. Instant browser play for 4–20 players."
-  />
-  <body class="bg-canvas text-ink bg-dossier-grid min-h-screen flex flex-col justify-between font-para selection:bg-amber-tint selection:text-ink">
-    <!-- Top Header -->
-    <div class="border-b-[3px] border-black bg-paper/95 backdrop-blur-xs sticky top-0 z-40">
-      <Container id="header-container" className="py-3 sm:py-3.5">
-        <AppHeader client:load />
-      </Container>
-    </div>
+<PageLayout
+  headerId="header-container"
+  head={{
+    title: "Undercover | Social Deduction Word Game",
+    description:
+      "A real-time, zero-login social deduction word game for groups and calls. Civilians vs Undercover vs Mr. White. Built with neo-brutalism design.",
+    ogTitle: "Undercover — Social Deduction Word Game",
+    twitterTitle: "Undercover | Social Deduction Word Game",
+    ogDescription: "Find the impostor before they find you. Instant browser play for 4–20 players.",
+  }}
+>
+  <AppHeader slot="header" client:load />
 
-    <!-- Main Content Area -->
-    <main class="my-auto py-8 sm:py-16 space-y-12 sm:space-y-20">
-      <!-- Hero Section -->
-      <Container id="hero-section" className="text-center flex flex-col items-center">
-        <!-- Eyebrow Badge -->
-        <div class="mb-5 sm:mb-6">
-          <Badge
-            variant="primary"
-            className="px-3 py-1 text-xs font-black tracking-wider uppercase border-2 border-black shadow-brutal-sm inline-flex items-center gap-1.5 bg-amber-base text-ink"
-          >
-            <Shield className="size-3.5 stroke-[2.5]" />
-            <span>NO LOGIN • 4–20 PLAYERS • REAL-TIME</span>
-          </Badge>
-        </div>
+  <main class="my-auto space-y-16 py-12 sm:space-y-24 sm:py-20">
+    <Container id="hero-section" className="flex flex-col items-center gap-6 text-center">
+      <Badge>No login • 4–20 players • Real-time</Badge>
 
-        <!-- Headline -->
-        <h1 class="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-ink max-w-4xl leading-[1.08] mb-5 sm:mb-6 font-heading">
-          One of you is lying. <br class="hidden sm:inline" />
-          <span class="bg-amber-base px-2.5 py-0.5 border-[3px] border-black shadow-brutal inline-block my-1 sm:my-0 rotate-[-1deg] text-ink">
-            Find the Impostor
-          </span>{" "}
-          before you lose all respect for your friends.
-        </h1>
+      <h1 class="type-display max-w-4xl">
+        One of you is lying. <br class="hidden sm:inline" />
+        <span class="my-2 inline-block -rotate-1 border-thick border-ink bg-amber-base px-4 shadow-brutal">Find the Impostor</span>{" "}
+        before you lose all respect for your friends.
+      </h1>
 
-        <!-- Subtitle -->
-        <p class="text-sm sm:text-lg font-medium text-ink-muted max-w-2xl mb-8 sm:mb-10 leading-relaxed px-2">
-          Gather your friends in person or on a call. Everyone gets a secret word, except one person with a slightly different word, and one person who is completely winging it with nothing.
-        </p>
+      <p class="max-w-2xl text-ink-muted">
+        Gather your friends in person or on a call. Everyone gets a secret word, except one person with a slightly different word, and one person who is completely winging it with nothing.
+      </p>
 
-        <!-- Main Action Buttons: Create Room & Join Room -->
-        <LandingActions client:load />
-      </Container>
+      <LandingActions client:load />
+    </Container>
 
-      <!-- Roles & How to Play Section -->
-      <Container id="roles-section">
-        <RolesSection client:load />
-      </Container>
-    </main>
-
-    <!-- Unified Footer -->
-    <AppFooter client:load />
-  </body>
-</html>
+    <Container id="roles-section">
+      <RolesSection client:load />
+    </Container>
+  </main>
+</PageLayout>

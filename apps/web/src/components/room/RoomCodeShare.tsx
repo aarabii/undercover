@@ -1,47 +1,29 @@
 import { useState } from "react";
 import { QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
 import InviteActions from "@/components/room/InviteActions";
 import ShareDialog from "@/components/room/ShareDialog";
 
-interface RoomCodeShareProps {
-  code: string;
-  variant?: "full" | "compact";
-}
-
-export default function RoomCodeShare({ code, variant = "full" }: RoomCodeShareProps) {
+export default function RoomCodeShare({ code }: { code: string }) {
   const [open, setOpen] = useState(false);
-  const dialog = <ShareDialog code={code} open={open} onOpenChange={setOpen} />;
-
-  if (variant === "compact") {
-    return (
-      <>
-        <Button type="button" size="compact" onClick={() => setOpen(true)} className="gap-1.5 font-mono">
-          {code}
-          <QrCode aria-hidden="true" className="size-4 shrink-0" />
-          <span className="sr-only">, invite friends</span>
-        </Button>
-        {dialog}
-      </>
-    );
-  }
 
   return (
-    <div className="w-full space-y-3 rounded-base border-[3px] border-black bg-paper p-3 text-center shadow-brutal sm:p-4">
-      <div className="rounded-tight border-2 border-black bg-amber-fade px-3 py-2">
-        <p className="font-mono text-xs font-black uppercase tracking-widest text-ink-muted">Dossier room code</p>
-        <div data-testid="room-code" className="select-all font-mono text-3xl font-black tracking-widest text-ink sm:text-4xl">
+    <Panel className="flex w-full flex-col gap-4 text-center max-2xs:p-2">
+      <Panel level="inset" tone="sky" className="py-2">
+        <p className="type-label text-ink-muted">Dossier room code</p>
+        <div data-testid="room-code" className="type-code select-all text-display tracking-code">
           {code}
         </div>
-      </div>
+      </Panel>
       <InviteActions code={code}>
-        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} className="gap-1.5 max-[359px]:gap-1 max-[359px]:px-1.5">
+        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} className="max-2xs:gap-1 max-2xs:px-1">
           <QrCode aria-hidden="true" className="size-4 shrink-0" />
           QR
           <span className="sr-only">code to scan</span>
         </Button>
       </InviteActions>
-      {dialog}
-    </div>
+      <ShareDialog code={code} open={open} onOpenChange={setOpen} />
+    </Panel>
   );
 }

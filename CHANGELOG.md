@@ -3,9 +3,28 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+and [docs/versioning.md](./docs/versioning.md) explains the numbers.
 
 ## [Unreleased]
+
+## [2.0.0] - 2027-01-02
+
+### Added
+
+- One version for the whole project, with `bun run release` to start the next one. See [Versions](./docs/versioning.md).
+- An easter egg in the codenames.
+
+### Changed
+
+- New look on the same foundations: frosted glass panels, a soft light behind the page that follows the game's phase and the mouse, four text sizes, three colours and an 8-point grid. Civilians are now amber, and red is kept for errors, ending things and the last ten seconds.
+- Every colour, size and effect on the website is set in one file, `apps/web/src/styles/tokens.css`, and `tests/web/designSystem.test.ts` keeps the rest of the code to it. See [Design System](./docs/design-system.md).
+- The patch notes are sorted by what changed, with older releases folded away. The version in the footer comes from the newest one.
+
+### Fixed
+
+- The spinner in the room code box kept turning after a character was deleted while the code was being checked.
+
+## 1.3.0 - 2026-12-23
 
 ### Added
 
@@ -63,7 +82,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Leaving during a game gives the seat up for good. Someone who left could walk back into a locked room.
 - The reconnect token alone decides which seat a player takes, and the server chooses every player ID.
 
-## [0.1.0] - 2026-10-24
+## 1.2.0 - 2026-10-24
+
+This release was listed as 0.1.0 before the project had one version number.
 
 ### Added
 
@@ -73,5 +94,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Curated 260-pair word bank (`@game/words`) across 12 categories and 4 difficulty tiers (`easy`, `medium`, `hard`, `fan_fav`) with 50/50 Civilian/Undercover word swap and seeded Mulberry32 PRNG.
 - Shared Zod 4 protocol schemas (`@game/protocol`), zero-dependency TypeScript models (`@game/types`), unit/simulation/workerd/Playwright test suites, and client/server package boundary checks.
 
-[Unreleased]: https://github.com/aarabii/undercover/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/aarabii/undercover/releases/tag/v0.1.0
+[Unreleased]: https://github.com/aarabii/undercover/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/aarabii/undercover/releases/tag/v2.0.0

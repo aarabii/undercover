@@ -1,3 +1,5 @@
+import { ROLES } from "@/lib/roles";
+
 interface RatioBarProps {
   players: number;
   undercover: number;
@@ -7,31 +9,31 @@ interface RatioBarProps {
 /** Numbers in the bar, names in the legend: names do not fit a thin slice. */
 export default function RatioBar({ players, undercover, mrWhite }: RatioBarProps) {
   const sides = [
-    { name: "Civilians", count: Math.max(0, players - undercover - mrWhite), fill: "bg-lime-base" },
-    { name: "Undercover", count: undercover, fill: "bg-sky-base" },
-    { name: "Mr. White", count: mrWhite, fill: "bg-paper" },
+    { name: `${ROLES.CIVILIAN.label}s`, count: Math.max(0, players - undercover - mrWhite), fill: ROLES.CIVILIAN.fill },
+    { name: ROLES.UNDERCOVER.label, count: undercover, fill: ROLES.UNDERCOVER.fill },
+    { name: ROLES.MR_WHITE.label, count: mrWhite, fill: ROLES.MR_WHITE.fill },
   ];
 
   return (
-    <div className="space-y-1.5">
-      <div aria-hidden="true" className="flex h-7 w-full overflow-hidden rounded-base border-2 border-black">
+    <div className="flex flex-col gap-2">
+      <div aria-hidden="true" className="flex h-8 w-full overflow-hidden rounded-base border-thin border-ink">
         {sides.map(
           (side) =>
             side.count > 0 && (
               <div
                 key={side.name}
                 style={{ flexGrow: side.count }}
-                className={`flex min-w-6 basis-0 items-center justify-center border-black font-mono text-xs font-black text-ink not-first:border-l-2 ${side.fill}`}
+                className={`type-code flex min-w-6 basis-0 items-center justify-center border-ink text-caption not-first:border-l-thin ${side.fill}`}
               >
                 {side.count}
               </div>
             )
         )}
       </div>
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-ink">
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-caption font-bold">
         {sides.map((side) => (
-          <li key={side.name} className="flex items-center gap-1.5">
-            <span aria-hidden="true" className={`size-3 rounded-full border border-black ${side.fill}`} />
+          <li key={side.name} className="flex items-center gap-1">
+            <span aria-hidden="true" className={`size-4 rounded-full border-thin border-ink ${side.fill}`} />
             {side.name} {side.count}
           </li>
         ))}

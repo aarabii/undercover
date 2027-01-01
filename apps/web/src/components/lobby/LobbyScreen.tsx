@@ -14,6 +14,7 @@ import { startBlocker } from "@/components/lobby/limits";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Play, Lock, Unlock, LogOut, Users } from "lucide-react";
 
 interface LobbyScreenProps {
@@ -71,31 +72,26 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
   );
 
   const players = (
-    <section className="w-full space-y-3 rounded-base border-[3px] border-black bg-paper p-3 text-left shadow-brutal sm:p-4">
-      <div className="flex min-h-9 items-center justify-between gap-2 border-b-2 border-black pb-2">
-        <h2 ref={playersHeading} tabIndex={-1} className="flex items-center gap-2 whitespace-nowrap outline-none font-heading text-sm font-black uppercase tracking-wider text-ink max-[359px]:tracking-normal">
-          <Users aria-hidden="true" className="size-4 shrink-0 max-[359px]:hidden" />
-          Players ({activePlayers.length} / {settings.maxPlayers})
-        </h2>
-        {isHost && (
-          <Button
-            type="button"
-            variant="outline"
-            size="compact"
-            onClick={() => connection.hostLock(!roomView.locked)}
-            className="shrink-0 gap-1.5"
-          >
-            {roomView.locked ? (
-              <Unlock aria-hidden="true" className="size-3.5" />
-            ) : (
-              <Lock aria-hidden="true" className="size-3.5" />
-            )}
-            {roomView.locked ? "Unlock room" : "Lock room"}
-          </Button>
-        )}
-      </div>
+    <Panel as="section" className="flex w-full flex-col gap-4">
+      <PanelHeader
+        headingRef={playersHeading}
+        icon={<Users aria-hidden="true" className="size-4 shrink-0 max-2xs:hidden" />}
+        title={`Players (${activePlayers.length} / ${settings.maxPlayers})`}
+        action={
+          isHost && (
+            <Button type="button" variant="outline" size="compact" onClick={() => connection.hostLock(!roomView.locked)}>
+              {roomView.locked ? (
+                <Unlock aria-hidden="true" className="size-4" />
+              ) : (
+                <Lock aria-hidden="true" className="size-4" />
+              )}
+              {roomView.locked ? "Unlock room" : "Lock room"}
+            </Button>
+          )
+        }
+      />
 
-      <p className="text-xs font-medium text-ink-muted">
+      <p className="type-hint">
         {roomView.locked && "Locked: nobody new gets in. "}
         {activePlayers.length === 1
           ? "Just you so far. Send the code."
@@ -104,7 +100,7 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
             : "Tap your face to change it."}
       </p>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] justify-items-center gap-x-1 gap-y-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(4rem,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] justify-items-center gap-x-1 gap-y-2">
         {activePlayers.map((player) => {
           const isMe = player.id === roomView.me.id;
           return (
@@ -122,7 +118,7 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
           );
         })}
       </div>
-    </section>
+    </Panel>
   );
 
   const rules = (
@@ -141,9 +137,9 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
       variant="ghost"
       size="sm"
       onClick={() => setLeaving(true)}
-      className="gap-1.5 self-center text-ink-muted"
+      className="self-center text-ink-muted"
     >
-      <LogOut aria-hidden="true" className="size-3.5" />
+      <LogOut aria-hidden="true" className="size-4" />
       Leave room
     </Button>
   );
@@ -153,7 +149,7 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
       {isHost ? (
         <>
           {blocker && (
-            <p id="start-blocker" className="text-center text-xs font-bold text-ink">
+            <p id="start-blocker" className="text-center font-bold">
               {blocker}
             </p>
           )}
@@ -163,14 +159,13 @@ export default function LobbyScreen({ roomView }: LobbyScreenProps) {
             disabled={Boolean(blocker)}
             aria-describedby={blocker ? "start-blocker" : undefined}
             onClick={() => connection.hostStart()}
-            className="w-full gap-2"
           >
-            <Play aria-hidden="true" className="size-5 fill-black" />
+            <Play aria-hidden="true" className="size-6 fill-ink" />
             Start Game
           </Button>
         </>
       ) : (
-        <p className="text-center text-sm font-bold text-ink">
+        <p className="text-center">
           Waiting on the host. They hold all the power and they know it.
         </p>
       )}

@@ -5,9 +5,8 @@ import PendingRequestsPanel from "@/components/lobby/PendingRequestsPanel";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { LiveMessage } from "@/components/ui/live-message";
-import { cn } from "@/lib/utils";
 import { CheckCircle2, FastForward, Pause, Play, RotateCcw, UserPlus } from "lucide-react";
 
 const HOLD_MS = 2000;
@@ -77,14 +76,9 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
     <>
       <LiveMessage message={knock} />
       {visible && (
-        <BottomBar
-          className={cn(
-            "[@media(max-height:700px)]:pt-2 [@media(max-height:700px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))]",
-            className
-          )}
-        >
+        <BottomBar className={className}>
           {pending.length > 0 && (
-            <Button type="button" variant="rose" size="sm" onClick={() => setDoorOpen(true)} className="w-full gap-2">
+            <Button type="button" variant="secondary" size="sm" onClick={() => setDoorOpen(true)}>
               <UserPlus aria-hidden="true" className="size-4 shrink-0" />
               {pending.length} waiting at the door
             </Button>
@@ -92,18 +86,18 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
 
           {isOver &&
             (isHost ? (
-              <Button type="button" size="lg" onClick={() => connection.hostPlayAgain()} className="w-full gap-2">
-                <RotateCcw aria-hidden="true" className="size-5" />
+              <Button type="button" size="lg" onClick={() => connection.hostPlayAgain()}>
+                <RotateCcw aria-hidden="true" className="size-6" />
                 Play Again
               </Button>
             ) : (
-              <p className="text-center text-sm font-bold text-ink">
+              <p className="type-quip text-center">
                 Waiting for the host to hit rematch and ruin more friendships.
               </p>
             ))}
 
           {hasControls && (
-            <div className="flex flex-wrap gap-3 [&>*]:flex-1">
+            <div className="flex flex-wrap gap-2 [&>*]:flex-1">
               {canPause && (
                 <Button
                   type="button"
@@ -111,7 +105,6 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
                   // It can appear right under a finger that is tapping Skip
                   aria-disabled={settling}
                   onClick={() => !settling && (paused ? connection.hostResume() : connection.hostPause())}
-                  className="gap-1.5 aria-disabled:opacity-60"
                 >
                   {paused ? <Play aria-hidden="true" className="size-4 shrink-0" /> : <Pause aria-hidden="true" className="size-4 shrink-0" />}
                   {paused ? "Resume" : "Pause"}
@@ -121,9 +114,9 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
                 // Not disabled, which would drop the keyboard's place
                 <Button
                   type="button"
+                  variant="secondary"
                   aria-disabled={busy}
                   onClick={() => hold(() => connection.hostSkip())}
-                  className="gap-1.5 aria-disabled:opacity-60"
                 >
                   <FastForward aria-hidden="true" className="size-4 shrink-0" />
                   Skip Timer
@@ -132,10 +125,8 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
               {phase === "VOTING" && (
                 <Button
                   type="button"
-                  variant="lime"
                   aria-disabled={busy}
                   onClick={() => !busy && (missing > 0 ? setEnding(true) : hold(() => connection.hostEndVoting()))}
-                  className="gap-1.5 aria-disabled:opacity-60"
                 >
                   <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
                   End voting
@@ -158,11 +149,12 @@ export default function HostBar({ roomView, className }: { roomView: RoomView; c
       />
 
       <Dialog open={doorOpen} onOpenChange={setDoorOpen}>
-        <DialogContent className="max-w-sm max-[359px]:p-3">
-          <DialogHeader className="text-left">
-            <DialogTitle>Let them in?</DialogTitle>
-            <DialogDescription>Anyone you approve watches until the next game.</DialogDescription>
-          </DialogHeader>
+        <DialogContent
+          className="max-w-sm max-2xs:p-2"
+          header={
+            <DialogHeader title="Let them in?" description="Anyone you approve watches until the next game." />
+          }
+        >
           <PendingRequestsPanel pendingRequests={pending} />
         </DialogContent>
       </Dialog>

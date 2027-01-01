@@ -218,8 +218,13 @@ test.describe("Found by playing", () => {
     const players = roster(4);
     players[0] = player(0, { status: "eliminated" });
     await openRoom(page, view({ players, me: { id: "p0", status: "eliminated" } }));
-    const top = async () => (await bar(page).boundingBox())!.y - (await page.locator("header").first().boundingBox())!.height;
-    await expect.poll(top).toBeLessThan(16);
+    // The bar around the header, so its padding and border do not count as a gap.
+    const headerBar = page.locator("div:has(> #play-header)");
+    const gap = async () => {
+      const header = (await headerBar.boundingBox())!;
+      return Math.abs((await bar(page).boundingBox())!.y - (header.y + header.height));
+    };
+    await expect.poll(gap).toBeLessThan(1);
   });
 
   test("Mr. White is told he was caught, and everyone hears that he missed", async ({ page }) => {
